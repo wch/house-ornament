@@ -1,0 +1,4 @@
+interface:
+  display_name: "House Ornament"
+  short_description: "Turn an address or photos into a printable house model"
+  default_prompt: "Use $house-ornament to model the house at this address and guide me through the photos, preview and print checks."

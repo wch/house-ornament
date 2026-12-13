@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+.venv/
+.work/
+__pycache__/
+*.pyc
+
+# Keep original reference photos local by default.
+/References/

@@ -1,0 +1,100 @@
+"""Exercise project creation without Blender, OpenSCAD, network calls or slicing."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+from scripts.ornament import House
+
+ROOT = Path(__file__).resolve().parents[1]
+START = ROOT / "skills/house-ornament/scripts/start.py"
+
+
+class WorkshopTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.workspace = Path(tmp.name).resolve()
+
+    def start(self, *args, cwd=None):
+        return subprocess.run([sys.executable, START, *args], cwd=cwd or self.workspace,
+                              text=True, capture_output=True)
+
+    def test_new_house_uses_shared_tools(self):
+        address = "19 Rue de l’École, Sample City"
+        result = self.start(address)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        folder = self.workspace / "houses/19-rue-de-lecole-sample-city"
+        self.assertIn(address, (folder / "README.md").read_text())
+        for sub in ("Print", "Preview", "References"):
+            self.assertEqual(list((folder / sub).iterdir()), [])
+        config = json.loads((folder / "ornament.json").read_text())
+        self.assertIsNone(config["modifier"])
+        self.assertNotIn("sample", config)
+        self.assertNotIn("studio", config)
+        self.assertTrue((folder / (config["name"] + ".scad")).is_file())
+        for filename in ("uv.lock", "pyproject.toml", ".python-version", "scripts"):
+            self.assertTrue((ROOT / filename).exists())
+            self.assertFalse((folder / filename).exists())
+            self.assertFalse((START.parents[1] / "assets" / filename).exists())
+        self.assertTrue((ROOT / "scripts/build.py").is_file())
+        self.assertFalse((folder / ".venv").exists())
+
+    def test_new_houses_are_siblings_even_from_a_preview_folder(self):
+        houses = self.workspace / "houses"
+        self.assertEqual(self.start("First").returncode, 0)
+        first = houses / "first"
+        result = self.start("Second", cwd=first / "Preview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.start("Third", cwd=houses)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual({p.name for p in houses.iterdir()}, {"first", "second", "third"})
+        self.assertFalse((first / "Preview" / "houses").exists())
+        for project in houses.iterdir():
+            house = House.load(project)
+            self.assertEqual(house.root, project)
+            self.assertEqual(house.prints, project / "Print")
+            self.assertEqual(house.preview, project / "Preview")
+            self.assertEqual(house.build, project / ".build")
+
+    def test_different_settings_in_same_process(self):
+        for name in ("A", "B"):
+            self.assertEqual(self.start(name).returncode, 0)
+        folder = self.workspace / "houses/a"
+        (folder / "House.scad").rename(folder / "Cottage.scad")
+        (folder / "ornament.json").write_text(json.dumps({
+            "name": "Cottage", "sample": "Porch", "modifier": {"density": 50},
+            "studio": {"origin": [25, 24]}
+        }))
+        a = House.load(folder)
+        b = House.load(self.workspace / "houses/b")
+        self.assertEqual(a.source, folder / "Cottage.scad")
+        self.assertEqual(a.modifier, {"density": 50})
+        self.assertEqual(b.source, self.workspace / "houses/b/House.scad")
+        self.assertEqual((b.sample, b.modifier, b.studio), (None, None, {}))
+
+    def test_invalid_target_creates_no_output(self):
+        with self.assertRaises(FileNotFoundError):
+            House.load(self.workspace)
+        (self.workspace / "ornament.json").write_text('{"name": "../escape"}')
+        with self.assertRaises(ValueError):
+            House.load(self.workspace)
+        self.assertFalse((self.workspace / "Print").exists())
+
+    def test_duplicate_address_preserves_edits(self):
+        args = ("20 Sample Street", "--slug", "cottage")
+        self.assertEqual(self.start(*args).returncode, 0)
+        source = self.workspace / "houses/cottage/House.scad"
+        source.write_text("// owner changes")
+        self.assertNotEqual(self.start(*args).returncode, 0)
+        self.assertEqual(source.read_text(), "// owner changes")
+
+    def test_slug_cannot_escape_parent(self):
+        self.assertNotEqual(self.start("Sample", "--slug", "../escape").returncode, 0)
+        self.assertFalse((self.workspace / "escape").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

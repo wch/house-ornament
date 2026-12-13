@@ -1,0 +1,15 @@
+[project]
+name = "house-ornament"
+version = "1.0.0"
+description = "Build, render and check a printable house ornament"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "bpy==4.5.3",
+    "manifold3d==4.0.0",
+    "numpy==1.26.4",
+    "scipy>=1.13",
+    "trimesh==5.2.5",
+]
+
+[tool.uv]
+package = false
