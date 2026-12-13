@@ -26,7 +26,7 @@ Run the [shared builder](scripts/build.py) with the house directory followed by 
 uv run --locked scripts/build.py houses/lake-house all --compare
 ```
 
-The workshop's [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) and [.python-version](.python-version) define one Python 3.11 environment in `.venv/`. The first run installs the locked packages, including Blender's Python module. OpenSCAD with the Manifold backend and Bambu Studio with P2S profiles are separate desktop tools.
+The workshop's [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) and [.python-version](.python-version) define one Python 3.13 environment in `.venv/`. The first run installs the locked packages, including Blender 5.3.1 as the `bpy` Python module. OpenSCAD with the Manifold backend and Bambu Studio with P2S profiles are separate desktop tools.
 
 | Task | Result inside the selected house |
 | --- | --- |

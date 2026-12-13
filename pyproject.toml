@@ -2,11 +2,11 @@
 name = "house-ornament"
 version = "1.0.0"
 description = "Build, render and check a printable house ornament"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.13,<3.14"
 dependencies = [
-    "bpy==4.5.3",
+    "bpy==5.3.1",
     "manifold3d==4.0.0",
-    "numpy==1.26.4",
+    "numpy>=2.1,<3",
     "scipy>=1.13",
     "trimesh==5.2.5",
 ]

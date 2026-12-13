@@ -6,6 +6,7 @@ from ornament import house_argument
 import bpy
 from mathutils import Vector
 
+
 def auto_views(obj, main_view):
     """Frame the projected bounding box at each angle with room for shadows."""
     x, y, z = obj.dimensions
@@ -24,7 +25,6 @@ def auto_views(obj, main_view):
 
 def material(name, rgb, roughness, bevel=0):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     mat.diffuse_color = (*rgb, 1)
     shader = mat.node_tree.nodes["Principled BSDF"]
     shader.inputs["Base Color"].default_value = mat.diffuse_color
@@ -111,7 +111,6 @@ def studio(project, stl, draft):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.render.image_settings.file_format = "PNG"
     scene.world = bpy.data.worlds.new("Softbox")
-    scene.world.use_nodes = True
     background = scene.world.node_tree.nodes["Background"]
     background.inputs[0].default_value = (.84, .88, 1.0, 1.)
     background.inputs[1].default_value = .22
@@ -157,6 +156,7 @@ def main():
     parser.add_argument("--staged", action="store_true", help="Read the latest mesh in .build")
     args = parser.parse_args()
     project = args.house
+    print(f"Rendering {project.name} with Blender {bpy.app.version_string}", flush=True)
     stl = (project.build if args.staged else project.prints) / (project.name + ".stl")
     if not stl.is_file():
         parser.error(f"Missing {stl}. Build the house mesh first.")
