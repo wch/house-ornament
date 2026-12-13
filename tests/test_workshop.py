@@ -42,6 +42,14 @@ class WorkshopTest(unittest.TestCase):
         self.assertTrue((ROOT / "scripts/build.py").is_file())
         self.assertFalse((folder / ".venv").exists())
 
+    def test_map_searches_encode_the_full_address(self):
+        result = self.start("12 A/B (École) & Main, #3", "--slug", "cottage")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        guide = (self.workspace / "houses/cottage/README.md").read_text(encoding="utf-8")
+        query = "12%20A%2FB%20%28%C3%89cole%29%20%26%20Main%2C%20%233"
+        self.assertIn(f"[Google Maps](https://www.google.com/maps/search/?api=1&query={query})", guide)
+        self.assertIn(f"[Apple Maps](https://maps.apple.com/search?query={query})", guide)
+
     def test_new_houses_are_siblings_even_from_a_preview_folder(self):
         houses = self.workspace / "houses"
         self.assertEqual(self.start("First").returncode, 0)

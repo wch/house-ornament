@@ -5,6 +5,7 @@ import re
 import shlex
 import shutil
 import unicodedata
+from urllib.parse import quote
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 WORKSHOP = ASSETS.parents[2]
@@ -48,6 +49,7 @@ def start(address, parent, slug=None):
         if not (ASSETS / path).is_file():
             raise FileNotFoundError(f"Missing project template file {ASSETS / path}")
     guide = (ASSETS / "project.md").read_text(encoding="utf-8")
+    guide = guide.replace("{{map_query}}", quote(address, safe=""))
     guide = guide.replace("{{house_path}}", build_target(dest))
     dest.mkdir(parents=True, exist_ok=False)
     for sub in ("References", "Print", "Preview"):

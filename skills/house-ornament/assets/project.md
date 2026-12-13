@@ -8,6 +8,15 @@
 
 Put original photos and map screenshots in [References](References/). Keep the exact address and reference images local unless sharing is requested.
 
+Check both maps. Record the views inspected, imagery dates if shown, and any access or coverage gaps. Link to the specific views when possible.
+
+| Address search | Street-level findings | Aerial and 3D findings |
+| --- | --- | --- |
+| [Google Maps](https://www.google.com/maps/search/?api=1&query={{map_query}}) | Street View pending | Pending |
+| [Apple Maps](https://maps.apple.com/search?query={{map_query}}) | Look Around pending | Pending |
+
+Compare the evidence below, including any disagreements and how they were resolved.
+
 | View | Source and date | Confirmed details and open questions |
 | --- | --- | --- |
 | Street | | |
