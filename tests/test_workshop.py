@@ -71,7 +71,7 @@ class WorkshopTest(unittest.TestCase):
                 parse_house_args(house_parser("Test width validation"), [str(folder), "--width-mm", value])
         self.assertFalse((folder / ".build").exists())
 
-    def test_map_searches_encode_the_full_address(self):
+    def test_reference_record_includes_public_listings_and_both_maps(self):
         result = self.start("12 A/B (École) & Main, #3", "--slug", "cottage")
         self.assertEqual(result.returncode, 0, result.stderr)
         guide = (self.workspace / "houses/cottage/README.md").read_text(encoding="utf-8")
@@ -79,6 +79,9 @@ class WorkshopTest(unittest.TestCase):
         self.assertIn(f"[Google Maps](https://www.google.com/maps/search/?api=1&query={query})", guide)
         self.assertIn("Globe view", guide)
         self.assertIn(f"[Apple Maps](https://maps.apple.com/search?query={query})", guide)
+        self.assertIn("Public real estate listings", guide)
+        self.assertIn("Redfin", guide)
+        self.assertIn("Zillow", guide)
 
     def test_new_houses_are_siblings_even_from_a_preview_folder(self):
         houses = self.workspace / "houses"

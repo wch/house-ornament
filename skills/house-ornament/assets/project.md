@@ -6,7 +6,7 @@
 
 ## Reference record
 
-Put original photos and map screenshots in [References](References/). Keep the exact address and reference images local unless sharing is requested.
+Put original photos, map screenshots and useful listing views in [References](References/). Keep the exact address and reference images local unless sharing is requested.
 
 Save and reopen street and aerial screenshots from each service in `References/`. Include useful 3D and historical views. Replace the pending entries below with relative links to the images, source URLs, viewing directions and findings. Record the date checked separately from any imagery dates shown. Explain missing coverage or capture limits.
 
@@ -14,6 +14,8 @@ Save and reopen street and aerial screenshots from each service in `References/`
 | --- | --- | --- |
 | [Google Maps](https://www.google.com/maps/search/?api=1&query={{map_query}}) | Street View pending | Satellite and 3D Globe view pending |
 | [Apple Maps](https://maps.apple.com/search?query={{map_query}}) | Look Around pending | Satellite and 3D pending |
+
+**Public real estate listings** — Search pending. Check the full address on sites such as Redfin and Zillow. Verify the building against both maps. Link the property page and saved exterior views, record the date checked, listing or sale date and photo date if known, and flag possible renovations. Note if no usable listing was available.
 
 Compare the evidence below, including any disagreements and how they were resolved.
 
