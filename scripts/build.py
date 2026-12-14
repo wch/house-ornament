@@ -1,5 +1,4 @@
 """Build the OpenSCAD meshes, P2S projects and studio previews. Never sends a print."""
-import argparse
 import json
 import os
 from pathlib import Path
@@ -10,7 +9,7 @@ import sys
 
 from balance import add_modifier, check_modifier
 from checks import check_mesh, check_slice
-from ornament import House, house_argument
+from ornament import House, house_parser, parse_house_args
 
 RENDER = Path(__file__).resolve().with_name("render.py")
 SCAD = os.getenv("OPENSCAD") or shutil.which("openscad") or "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
@@ -50,11 +49,16 @@ class Builder:
         """Read the actual hanging point from OpenSCAD to keep the checks in sync."""
         dest = self.house.build / (name + ".stl")
         porch = "true" if name == self.house.sample else "false"
+        width = self.house.width_mm
+        size = [] if width is None else ["-D", f"width_mm={width}"]
         output = self.run([SCAD, "--backend", "Manifold", "--export-format", "binstl", "-o", dest,
-                           "-D", "porch_test=" + porch, self.house.source], dest.with_suffix(".log"))
+                           "-D", "porch_test=" + porch, *size, self.house.source], dest.with_suffix(".log"))
         match = re.search(r"ECHO: suspension = (\[.*?\]), opening = ([\d.]+)", output)
         suspension, opening = (json.loads(match[1]), float(match[2])) if match else (None, None)
         mesh = check_mesh(dest, suspension, opening)
+        if width is not None and name == self.house.name and abs(mesh.extents[0] - width) > .01:
+            raise ValueError(f"Requested {width} mm but the mesh spans {mesh.extents[0]:.3f} mm. "
+                             "Check width_mm and the outermost geometry in the SCAD source.")
         if not draft:
             shutil.copyfile(dest, self.house.prints / dest.name)
         return mesh, suspension
@@ -110,20 +114,22 @@ class Builder:
 
     def render(self, draft=False):
         command = [sys.executable, RENDER, self.house.root]
+        if self.house.width_mm is not None:
+            command.extend(["--width-mm", str(self.house.width_mm)])
         if draft:
             command.extend(["--draft", "--staged"])
         self.run(command, self.house.build / ("draft.log" if draft else "render.log"))
 
     def build(self, task, compare=False):
         house = self.house
-        house.build.mkdir(exist_ok=True)
+        house.build.mkdir(parents=True, exist_ok=True)
         if task == "draft":
             self.export_mesh(house.name, draft=True)
             self.render(draft=True)
             print("Draft views in", house.build / "draft")
             return
         if task != "render":
-            house.prints.mkdir(exist_ok=True)
+            house.prints.mkdir(parents=True, exist_ok=True)
             meshes = {name: self.export_mesh(name) for name in (house.name, house.sample) if name}
             if task in ("projects", "all"):
                 self.presets()
@@ -135,11 +141,10 @@ class Builder:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("house", type=house_argument, help="House directory containing ornament.json")
+    parser = house_parser(__doc__)
     parser.add_argument("task", choices=("draft", "meshes", "projects", "render", "all"))
     parser.add_argument("--compare", action="store_true", help="Also slice with uniform infill")
-    args = parser.parse_args()
+    args = parse_house_args(parser)
     Builder(args.house).build(args.task, args.compare)
 
 

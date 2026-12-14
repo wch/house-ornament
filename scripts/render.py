@@ -1,7 +1,6 @@
 """Render the exported ornament mesh with Blender's Python module (bpy)."""
-import argparse
 from math import cos, radians, sin
-from ornament import house_argument
+from ornament import house_parser, parse_house_args
 
 import bpy
 from mathutils import Vector
@@ -150,18 +149,17 @@ def studio(project, stl, draft):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("house", type=house_argument, help="House directory containing ornament.json")
+    parser = house_parser(__doc__)
     parser.add_argument("--draft", action="store_true", help="Render three quick views to .build/draft")
     parser.add_argument("--staged", action="store_true", help="Read the latest mesh in .build")
-    args = parser.parse_args()
+    args = parse_house_args(parser)
     project = args.house
     print(f"Rendering {project.name} with Blender {bpy.app.version_string}", flush=True)
     stl = (project.build if args.staged else project.prints) / (project.name + ".stl")
     if not stl.is_file():
         parser.error(f"Missing {stl}. Build the house mesh first.")
     if not args.draft:
-        project.preview.mkdir(exist_ok=True)
+        project.preview.mkdir(parents=True, exist_ok=True)
         quicklook(project, stl)
     studio(project, stl, args.draft)
 

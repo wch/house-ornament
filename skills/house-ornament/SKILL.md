@@ -1,6 +1,6 @@
 ---
 name: house-ornament
-description: Build or revise a printable 3D house miniature or Christmas ornament from an address, photographs, map views or owner corrections. Use for requests like "make a model of the house at [address]" and for its OpenSCAD, Blender, STL, Bambu Studio 3MF and hanging-balance work.
+description: Build, revise or resize a printable 3D house miniature or Christmas ornament from an address, photographs, map views or owner corrections. Use for requests like "make a model of the house at [address]", alternate print sizes from one OpenSCAD model, Blender, STL, Bambu Studio 3MF and hanging-balance work.
 ---
 
 # House ornament
@@ -18,15 +18,38 @@ Guide the user from an address to a recognizable, printable miniature. Do the mo
 
 Inspect supplied photos, screenshots and owner corrections first. When researching an address, use **both** services even if the first gives a clear view. Respect browsing limits, use a requested tab when specified and keep private photos local. On revisions, reuse documented views and revisit missing, stale or disputed evidence as needed.
 
-1. In **Google Maps**, inspect Street View from the front and along the street from either side. Check older dates when foliage or renovations obscure details. Use satellite imagery to trace the roof and driveway.
-2. In **Apple Maps**, inspect Look Around and satellite imagery. Where available, rotate and tilt the 3D view to check roof intersections, setbacks and hidden sides. Try the Mac Maps app if the web view lacks those controls.
+1. In **Google Maps**, inspect Street View from the front and along the street from either side. Check older dates when foliage or renovations obscure details. Save a top-down satellite view to trace the roof and driveway, then try [Globe view](#google-maps-globe-view-on-desktop).
+2. In **Apple Maps**, save any view the user has positioned before moving the camera. Inspect Look Around and satellite imagery. Rotate and tilt the 3D view toward the rear and both back corners to check roof intersections, setbacks and hidden sides. Try the Mac Maps app if the web view lacks those controls. On Mac, drag the compass or use [Option–Left Arrow or Option–Right Arrow](https://support.apple.com/guide/maps/mps36380d1ed/mac). Verify that the heading changed and record useful headings and tilt angles so a later render can match the view.
 3. Match the building across views using camera direction, visible numbers, the driveway, neighboring buildings and roof outline. A panorama label can refer to the camera's side of the street. Resolve conflicts against the requested era, dated photos and owner corrections. Flag what remains uncertain.
-4. For each service, record the views actually inspected, useful links, imagery dates when shown and what they established in the house README. A search link alone doesn't count as a check. Note any missing coverage or access limits. Fill gaps with supplied photos, local aerial imagery or municipal footprints. If a key detail remains unresolved, ask for a specific photo or screenshot with a framing hint. With no usable view, prepare the project and explain what is missing. Never present the starter as the real building.
+4. Save the views as you go using the steps below. Fill gaps with supplied photos, local aerial imagery or municipal footprints. If a key detail remains unresolved, ask for a specific photo or screenshot with a framing hint. With no usable view, prepare the project and explain what is missing. Never present the starter as the real building.
+
+### Google Maps Globe view on desktop
+
+- Save any view the user has positioned before moving the camera, or open its map URL in a separate tab. Center the house and zoom in. Open **Layers → More** to show **Map details**, select **Satellite** under **Map type**, then check **Globe view** if it is off. Close the panel. If the limited map lacks these controls, try a full desktop browser such as Chrome. Record any remaining coverage gap.
+- On a Mac, hold **Cmd** and drag on the map horizontally to rotate and vertically to tilt. You can also use the **3D** button to tilt. When it reads **2D**, the view is already tilted. For keyboard control, focus the map itself, then use **Shift + Left/Right** to rotate and **Shift + Up/Down** to change tilt. Check the compass and visible walls after each move. Pan to recenter the same roof as needed.
+- Capture the back as squarely as possible, then try both rear corners and any hidden sides. Wait for roof and wall textures to resolve. If a clipped screenshot shows gray gaps, capture the full viewport and keep the map region with its credits. Record useful viewing directions, headings and tilts with the source links. Compare multiple angles against street photos and Apple Maps before inferring details from warped surfaces.
+
+### Save map screenshots locally
+
+- For each service, save a clear front view and an overhead view of the roof and lot when available. Save any additional oblique, historical or 3D views used for modeling or resolving a discrepancy. Wait for imagery to load. If a pin covers the house, keep a labeled view for identification and capture a second view with the pin dismissed.
+- Use the browser or Maps app screenshot controls. Preserve visible attribution and imagery dates, and avoid unrelated personal information. Write the actual image files to the house's git-ignored `References/` folder. Use descriptive names such as `Google-StreetView-Front-2019-07.jpg` or `Apple-Satellite-Roof.png`, matching the file format. Preserve earlier images and user originals. On revisions, reuse verified files and give new captures distinct names.
+- Reopen each saved file and confirm the intended building and framing. In the house README, link each file with a relative path alongside its source URL, viewing direction, date checked, imagery date if shown and what it establishes. Distinguish screenshot dates from imagery dates. A search link alone doesn't count as a check.
+- Respect access and capture limits. If a view is unavailable or can only be inspected, record which view and why, keep any useful source link and observations, and continue with the remaining references. Report any missing captures to the user.
 
 ## Reconstruct this house
 
 - Work in street-facing coordinates. X increases to the viewer's right, Y toward the backyard, Z up from the build plate. Account for reversal in rear views. Measure wing widths, setbacks, roof ridges, valleys, chimney position, and porch depth from the plan. Use front and oblique images for story heights, window groups, trim, siding, stairs and recognizable landscaping. Use shared ratios to reconcile perspective. Distinguish observations from inferred or hidden faces.
 - Replace the example geometry in `House.scad` with the actual design. Build the main volumes first, then the silhouette and signature details. Favor readable relief and continuous, overlapping solids. Bevel unsupported eaves and keep the base flat. Adapt gables, railings, house numbers and landscaping to this house. A chimney can hold the cord if its location and material around the opening permit it. Otherwise start with a ridge tab near the expected balance point. Preserve the source's suspension echo for hanging models.
+
+## One canonical model, multiple print sizes
+
+Keep the architecture and owner corrections in one editable OpenSCAD source per house. Read the current width and the house README first. For a percentage request, multiply the width of the print the user means by the percentage. For example, 60% of 108 mm is 64.8 mm. State the target width and resolve any ambiguity about the starting size. Keep the 108 mm default for new houses unless the user chooses another size.
+
+- **Architecture** — Keep the reference dimensions stable. Scale the footprint, walls, roof and opening positions together by `width_mm / reference_width`. Leave camera and modifier reference widths in their original coordinate system.
+- **Fine detail** — Set minimum finished thicknesses and clear gaps for the chosen nozzle and material. Inside the scaled geometry use `max(nominal, minimum_mm / factor)`. Simplify crowded grids, slats or bars while preserving the distinctive layout. Keep free-standing pieces strong and support projecting ledges. Verify the actual toolpaths.
+- **Functional features** — Size the cord passage, surrounding material and clearances in finished millimetres. Scale the mounting position with the roof and seat the tab securely. Echo the finished suspension point and opening. For a chimney, keep the hole clear and check the remaining wall thickness. Audit older sources for uniform scaling before offering a smaller size.
+
+Use the [size workflow](references/build.md#additional-print-sizes) for each alternate width. Keep size-specific adjustments in the same design, preserve existing outputs and record the sizes, files, simplifications, checks and estimates in the house README. Rebuild affected sizes after revisions or mark stale outputs clearly. A successful build at one size only verifies that size.
 
 ## Review and finish
 
@@ -35,11 +58,12 @@ Run from the shared workshop root. Resolve the skill symlink and go up two direc
 ```sh
 uv run --locked scripts/build.py houses/lake-house draft
 uv run --locked scripts/build.py houses/lake-house projects --compare
-uv run --locked scripts/build.py houses/lake-house all
+uv run --locked scripts/build.py houses/lake-house all --compare
 ```
 
-- Inspect the actual images in the selected house's `.build/draft/`. Show a clear front or three-quarter preview early, mention specific uncertainties and invite useful corrections, especially roof placement, opening counts and unseen sides. Use the available question tool when a decision matters. Continue independent checks while waiting. Pause for review only when requested or evidence is inadequate. Record corrections and regenerate affected outputs.
-- Review the slice, balance and actual images again after edits. The default project has no balance modifier. Tune independently for this house. If an application is unavailable, complete the possible outputs and identify what remains unverified.
+- Append `--width-mm 64.8` to each command for a separate 64.8 mm version. Substitute the requested finished width. With no flag the source sets the primary size.
+- Inspect the actual images in the selected house's `.build/draft/` or `.build/<width>mm/draft/`. Show a clear front or three-quarter preview early, mention specific uncertainties and invite useful corrections, especially roof placement, opening counts and unseen sides. Use the available question tool when a decision matters. Continue independent checks while waiting. Pause for review only when requested or evidence is inadequate. Record corrections and regenerate affected outputs.
+- Check each size independently for finished dimensions, a single printable solid, cord clearance, visible details, slice warnings and hanging balance. Tune the eye or modifier from that size's slice. The default project has no balance modifier. Inspect the rendered views and tell the user to leave finished projects at **100%** in the slicer. If an application is unavailable, complete the possible outputs and identify what remains unverified.
 - Update the house README with the final decisions, reference list, links, print settings, estimates and known limitations. Deliver the rendered preview, editable source, STL, P2S 3MF, Quick Look USDZ and Blender scene when available. Explain how to thread the hanger and open the 3MF as a project. Keep original photos local. Do not upload assets, send messages or initiate a print unless requested.
 
 ## Learn from problems

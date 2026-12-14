@@ -8,6 +8,16 @@ Try **“Make a model of the house at [street, city, state].”** You can also a
 
 Add photos to the new project's `References/` folder or tell the agent where they already are. A clear front photograph is especially helpful if street views are obstructed. Each project starts with an example shape, the P2S and 108 mm defaults, and no counterweight. The agent models the house from evidence and checks the balance from that house's own slice.
 
+## Multiple print sizes
+
+Keep one editable OpenSCAD model per house. A request like “Make a second version at 60% of the 108 mm ornament” gives a finished width of 64.8 mm. The [skill](skills/house-ornament/SKILL.md#one-canonical-model-multiple-print-sizes) covers printable detail, cord clearance and independent checks for each size.
+
+```sh
+uv run --locked scripts/build.py houses/lake-house all --compare --width-mm 64.8
+```
+
+Use the same flag for drafts and individual tasks. This example writes to `Print/64.8mm/`, `Preview/64.8mm/` and `.build/64.8mm/`. Without the flag the builder keeps the primary size and paths. Check older models for uniformly scaled hardware before resizing. Leave each finished 3MF at 100% in Bambu Studio.
+
 ## Inside each house
 
 | Location | Contents |

@@ -1,9 +1,16 @@
 // Starter geometry only. Replace the example with the observed house.
 // Street view coordinates in mm. X right, Y toward the yard, Z up from the bed.
 width_mm = 108;
+reference_width = 108;
+factor = width_mm/reference_width;
+assert(width_mm > 0, "Choose a positive finished width in mm");
 hanging_eye = true;
 porch_test = false;
 $fn = 48;
+
+// Inside scale(factor), describe a feature in reference units and give its
+// physical minimum in mm. Tune the examples for the nozzle and verify the slice.
+function detail(nominal, minimum_mm) = max(nominal, minimum_mm/factor);
 
 // A straight ridge parallel to the street, flush gable ends, sloped eave supports.
 module wing(w, d, eaves, rise, lip=1.2) {
@@ -20,7 +27,7 @@ module wing(w, d, eaves, rise, lip=1.2) {
 }
 
 // A house-specific hanger may use a real chimney or this low ridge tab.
-// Pass the apex XYZ to echo after scaling. The cord runs front to back.
+// The tab, hole and suspension echo all use finished millimetres.
 module cord_cut(diameter, length) {
     rotate([90,0,0]) linear_extrude(length,center=true)
         hull() {
@@ -40,27 +47,37 @@ module ridge_tab(diameter=3.2) {
 
 // Simple relief facing the street. Reposition and rework for the real fenestration.
 module sash(w,h) {
+    bar = detail(.54,.48);
+    rail = detail(.55,.42);
+    relief = detail(.78,.45);
+    // Omit the center bar when it crowds the two openings.
+    posts = (w/2-bar)*factor >= .6 ? [-w/2,0,w/2] : [-w/2,w/2];
+    // Carry the bottom rail into the wall on a sloping sill.
+    hull() {
+        translate([-(w+bar)/2,-.1,-relief]) cube([w+bar,.22,.08]);
+        translate([-(w+bar)/2,-relief,0]) cube([w+bar,relief+.12,rail]);
+    }
     translate([-w/2,-.3,0]) cube([w,.5,h]);
-    for(x=[-w/2,0,w/2]) translate([x-.27,-.78,0]) cube([.54,.9,h]);
-    for(z=[0,h/2,h-.55]) translate([-w/2-.27,-.78,z]) cube([w+.54,.9,.55]);
+    for(x=posts) translate([x-bar/2,-relief,0]) cube([bar,relief+.12,h]);
+    for(z=[h/2-rail/2,h-rail]) translate([-w/2-bar/2,-relief,z]) cube([w+bar,relief+.12,rail]);
 }
 
-reference_width=108;
-factor=width_mm/reference_width;
 depth=52;
 wall=24;
 rise=12;
 bore=3.2;
-anchor=[54,0,wall+rise+3.1];
+// Place the tab at the scaled roof, then add its fixed clearance.
+anchor=[reference_width/2,0,wall+rise]*factor+[0,0,3.1];
 
 module house() {
     wing(reference_width,depth,wall,rise);
     for(x=[14,34,74,94]) translate([x,-depth/2,7]) sash(10,11);
     translate([49,-depth/2-.65,0]) cube([10,.95,16]);
-    if(hanging_eye) translate(anchor) ridge_tab(bore);
 }
-if (hanging_eye && !porch_test)
-    echo(suspension=(anchor+[0,0,.70*bore])*factor, opening=bore*factor);
+if (hanging_eye && !porch_test) {
+    translate(anchor) ridge_tab(bore);
+    echo(suspension=anchor+[0,0,.70*bore], opening=bore);
+}
 
 scale(factor) {
     if(porch_test) intersection() {

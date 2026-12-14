@@ -2,6 +2,20 @@
 
 Run `uv run --locked scripts/build.py houses/<slug> <task>` from the workshop root. The selected folder contains `ornament.json`. Its `name` matches the OpenSCAD file stem. All output paths below are relative to that folder. The draft command stages a mesh and three previews in `.build/`. It leaves finished output alone. `meshes` checks and exports STL. `projects` adds the Bambu projects and local trial slices. `render` uses the current exported STL. `all` rebuilds everything. Recheck `Print/` and `Preview/` for stale manually saved images before sharing. Preserve user edits.
 
+## Additional print sizes
+
+Use the same SCAD file, settings and references for every width. The primary build uses the source's `width_mm`. For another size, add the same flag to all tasks, including a separate `render` if used.
+
+```sh
+uv run --locked scripts/build.py houses/lake-house draft --width-mm 64.8
+uv run --locked scripts/build.py houses/lake-house projects --compare --width-mm 64.8
+uv run --locked scripts/build.py houses/lake-house all --compare --width-mm 64.8
+```
+
+The builder passes `width_mm` to OpenSCAD for the house and optional sample. It checks the full model's X extent against the request within 0.01 mm. Any explicit width selects separate folders such as `.build/64.8mm/`, `Print/64.8mm/` and `Preview/64.8mm/`. Use those folders in place of the primary paths below. A repeat build at the same width refreshes that size. Preserve user edits before rebuilding.
+
+The width flag selects geometry already defined in the source. Check older models for a scaled bore, thin posts or hardware and add physical minimums where needed. Keep architecture in reference units. See the [starter sash and eye](../assets/House.scad) for one way to separate fine relief from fixed-size hardware. For each size inspect the actual G-code for missing bars, closed gaps and unsupported sections. Recheck the hanger, sample and balance independently. A modifier's reference width scales its box, but its density and fit still need verification. Document any size-dependent tuning so a rebuild reproduces it. Open the matching 3MF as a project at 100%.
+
 ## Geometry and slicing
 
 - OpenSCAD needs the Manifold backend. The Python renderer uses Blender via the shared, locked `bpy` dependency. The builder finds OpenSCAD on PATH and uses the installed macOS Bambu Studio and BBL profiles. Override locations with `OPENSCAD`, `BAMBU_STUDIO` and `BAMBU_PROFILES` if necessary. The included slicing profile targets a P2S, PLA Basic and a textured PEI plate. If the hardware changes, adapt presets, filenames and checks before calling a project compatible.
