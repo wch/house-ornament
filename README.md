@@ -1,6 +1,6 @@
 # House ornaments
 
-Each folder in [houses](houses/) holds the model, settings and outputs for one address. All houses use the same [build tools](scripts/) and Python environment at the workshop root. Open a house's README for its build instructions, print settings, balance estimates and reference notes.
+Local house projects live in `houses/`, which Git ignores. Each project has its own README with build instructions, print settings, balance estimates and reference notes. All projects use the same [build tools](scripts/) and Python environment at the workshop root.
 
 ## Make another house
 
