@@ -16,6 +16,24 @@ The builder passes `width_mm` to OpenSCAD for the house and optional sample. It 
 
 The width flag selects geometry already defined in the source. Check older models for a scaled bore, thin posts or hardware and add physical minimums where needed. Keep architecture in reference units. See the [starter sash and eye](../assets/House.scad) for one way to separate fine relief from fixed-size hardware. For each size inspect the actual G-code for missing bars, closed gaps and unsupported sections. Recheck the hanger, sample and balance independently. A modifier's reference width scales its box, but its density and fit still need verification. Document any size-dependent tuning so a rebuild reproduces it. Open the matching 3MF as a project at 100%.
 
+### Wall loops and infill by width
+
+Add `print_by_width_mm` to the house's `ornament.json`. Use the finished width in millimetres as a numeric string. For example, this configuration changes only the 64.8 mm build of a fictional cottage.
+
+```json
+{
+  "name": "House",
+  "modifier": null,
+  "print_by_width_mm": {
+    "64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}
+  }
+}
+```
+
+Each field is optional. The defaults are two wall loops, 7% infill and Gyroid. Use a positive integer for `wall_loops`, a number from 0 to 100 for `infill_percent` and a Bambu sparse pattern identifier for `infill_pattern`. The builder translates `rectilinear` to `zig-zag`. It selects the entry matching `--width-mm` or, without the flag, the measured width of the main STL. A cropped sample uses the same settings as the full model. The optional balance modifier still controls its own region.
+
+Run `projects --compare` or `all --compare` for each affected size and check the new balance. The builder marks the process overrides in `different_settings_to_system` and checks the wall count, density and pattern in both the 3MF and the G-code. Missing override markers can let desktop Studio restore the system preset even when the command-line slice looks right. To check the desktop result, open the matching 3MF as a project at 100% and inspect **Global → Strength → Walls** and **Sparse infill**.
+
 ## Geometry and slicing
 
 - OpenSCAD needs the Manifold backend. The Python renderer uses Blender via the shared, locked `bpy` dependency. The builder finds OpenSCAD on PATH and uses the installed macOS Bambu Studio and BBL profiles. Override locations with `OPENSCAD`, `BAMBU_STUDIO` and `BAMBU_PROFILES` if necessary. The included slicing profile targets a P2S, PLA Basic and a textured PEI plate. If the hardware changes, adapt presets, filenames and checks before calling a project compatible.

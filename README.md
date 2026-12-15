@@ -18,6 +18,8 @@ uv run --locked scripts/build.py houses/lake-house all --compare --width-mm 64.8
 
 Use the same flag for drafts and individual tasks. This example writes to `Print/64.8mm/`, `Preview/64.8mm/` and `.build/64.8mm/`. Without the flag the builder keeps the primary size and paths. Check older models for uniformly scaled hardware before resizing. Leave each finished 3MF at 100% in Bambu Studio.
 
+Set [wall loops and infill by width](skills/house-ornament/references/build.md#wall-loops-and-infill-by-width) in the house's `ornament.json`. Sizes without overrides use two wall loops and 7% Gyroid. The builder checks the saved Studio overrides and the sliced values before delivering each 3MF.
+
 ## Inside each house
 
 | Location | Contents |

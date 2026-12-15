@@ -55,6 +55,8 @@ This example uses `.build/64.8mm/`, `Print/64.8mm/` and `Preview/64.8mm/`. Check
 
 ## Printing
 
+Save size-specific settings in [ornament.json](ornament.json). For example, setting `"print_by_width_mm": {"64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}}` changes only the 64.8 mm version. Rebuild that width, verify **Global → Strength** in Bambu Studio and recheck the balance.
+
 The starting profile is a Bambu P2S with a 0.4 mm nozzle, PLA Basic, a textured PEI plate, 0.12 mm layers after a 0.20 mm first layer, two walls, five top and bottom layers, 7% Gyroid and no supports. Verify the actual printer and material. Open the 3MF as a project to preserve any balance modifier.
 
 Leave each finished project at **100%** in the slicer. Inspect the actual slice for missing details or closed gaps. Record the cord placement, per-size simplifications and any untested bridges. Check one physical print before making multiples.

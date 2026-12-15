@@ -2,11 +2,49 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import json
 import math
 from pathlib import Path
 import re
+
+
+def parse_print_settings(entries):
+    """Validate only the wall and sparse infill options, before creating any outputs."""
+    if not isinstance(entries, dict):
+        raise ValueError("print_by_width_mm must be an object keyed by width in mm")
+    sizes = {}
+    for key, options in entries.items():
+        label = f"print_by_width_mm[{key!r}]"
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", key) or not 0 < float(key) < math.inf:
+            raise ValueError(f"{label} needs a positive width in mm")
+        width = float(key)
+        if width in sizes:
+            raise ValueError(f"Duplicate print width {key} mm")
+        if not isinstance(options, dict):
+            raise ValueError(f"{label} must be an object")
+        unknown = options.keys() - {"wall_loops", "infill_percent", "infill_pattern"}
+        if unknown:
+            raise ValueError(f"{label} has unknown settings: {sorted(unknown)}")
+        settings = {}
+        if "wall_loops" in options:
+            loops = options["wall_loops"]
+            if type(loops) is not int or loops < 1:
+                raise ValueError(f"{label}.wall_loops must be a positive integer")
+            settings["wall_loops"] = str(loops)
+        if "infill_percent" in options:
+            percent = options["infill_percent"]
+            if type(percent) not in (int, float) or not 0 <= percent <= 100:
+                raise ValueError(f"{label}.infill_percent must be a number from 0 to 100")
+            settings["sparse_infill_density"] = str(percent).removesuffix(".0") + "%"
+        if "infill_pattern" in options:
+            pattern = options["infill_pattern"]
+            if not isinstance(pattern, str) or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*", pattern):
+                raise ValueError(f"{label}.infill_pattern must be a Bambu sparse infill identifier")
+            pattern = pattern.lower()
+            settings["sparse_infill_pattern"] = "zig-zag" if pattern == "rectilinear" else pattern
+        sizes[width] = settings
+    return sizes
 
 
 @dataclass(frozen=True)
@@ -17,6 +55,17 @@ class House:
     studio: dict
     modifier: dict | None
     width_mm: float | None = None
+    print_by_width_mm: dict = field(default_factory=dict)
+
+    def print_settings(self, measured_width):
+        """Use the requested width, or the main STL's width for a primary build."""
+        if self.width_mm is not None:
+            return self.print_by_width_mm.get(self.width_mm, {})
+        # Binary STL coordinates are single precision, even for decimal widths.
+        for width, settings in self.print_by_width_mm.items():
+            if math.isclose(width, measured_width, rel_tol=1e-7):
+                return settings
+        return {}
 
     def output(self, folder):
         path = self.root / folder
@@ -59,7 +108,8 @@ class House:
                 raise ValueError(f"Invalid filename stem in ornament.json: {stem!r}")
         if sample and sample.casefold() == name.casefold():
             raise ValueError("Use distinct names for the house and test piece")
-        house = cls(root, name, sample, studio, settings.get("modifier"))
+        house = cls(root, name, sample, studio, settings.get("modifier"),
+                    print_by_width_mm=parse_print_settings(settings.get("print_by_width_mm", {})))
         if not house.source.is_file():
             raise ValueError(f"Missing OpenSCAD source {house.source}")
         return house

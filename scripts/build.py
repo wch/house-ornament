@@ -9,10 +9,12 @@ import sys
 
 from balance import add_modifier, check_modifier
 from checks import check_mesh, check_slice
+from openscad import openscad_executable, startup_issue
 from ornament import House, house_parser, parse_house_args
+from print_settings import check_print_settings, configure_process
 
 RENDER = Path(__file__).resolve().with_name("render.py")
-SCAD = os.getenv("OPENSCAD") or shutil.which("openscad") or "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"
+SCAD = openscad_executable()
 BAMBU = Path(os.getenv("BAMBU_STUDIO", "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"))
 PROFILES = Path(os.getenv("BAMBU_PROFILES", BAMBU.parent.parent / "Resources/profiles/BBL"))
 
@@ -63,16 +65,14 @@ class Builder:
             shutil.copyfile(dest, self.house.prints / dest.name)
         return mesh, suspension
 
-    def presets(self):
+    def presets(self, measured_width):
         machine = profile("machine", "Bambu Lab P2S 0.4 nozzle")
         process = profile("process", "0.12mm High Quality @BBL P2S")
         filament = profile("filament", "Bambu PLA Basic @BBL P2S")
-        process.update(wall_generator="arachne", wall_loops="2", sparse_infill_density="7%",
-                       sparse_infill_pattern="gyroid", enable_support="0", brim_type="no_brim",
-                       seam_position="back", curr_bed_type="Textured PEI Plate",
-                       outer_wall_speed=["70"] * 3, top_surface_speed=["70"] * 3)
+        expected = configure_process(process, self.house.print_settings(measured_width))
         for kind, data in (("machine", machine), ("process", process), ("filament", filament)):
             (self.house.build / (kind + ".json")).write_text(json.dumps(data, indent=2))
+        return expected
 
     def bambu(self, folder, *args):
         folder.mkdir(parents=True, exist_ok=True)
@@ -87,7 +87,7 @@ class Builder:
         result = self.bambu(folder, "--slice", "1", project)
         check_slice(folder, result, mesh, suspension)
 
-    def export_project(self, name, mesh, suspension, compare):
+    def export_project(self, name, mesh, suspension, compare, expected):
         """Export a clean 3MF, insert the local infill setting and re-slice the project."""
         folder = self.house.build / name
         filename = name + "-P2S.3mf"
@@ -95,7 +95,7 @@ class Builder:
         presets = self.house.build
         self.bambu(folder, "--load-settings", f"{presets / 'machine.json'};{presets / 'process.json'}",
                    "--load-filaments", presets / "filament.json", "--orient", "0", "--arrange", "1",
-                   "--export-3mf", filename, self.house.prints / (name + ".stl"))
+                   "--allow-rotations=0", "--export-3mf", filename, self.house.prints / (name + ".stl"))
         final = folder / "checked" / filename
         final.parent.mkdir(exist_ok=True)
         if suspension is None or not self.house.modifier:
@@ -110,6 +110,7 @@ class Builder:
             self.bambu(review, "--export-3mf", filename, final)
             check_modifier(final, review / filename)
         self.slice_project(final, folder / "sliced", mesh, suspension)
+        check_print_settings(final, folder / "sliced/plate_1.gcode", expected)
         shutil.copyfile(final, self.house.prints / filename)
 
     def render(self, draft=False):
@@ -132,9 +133,10 @@ class Builder:
             house.prints.mkdir(parents=True, exist_ok=True)
             meshes = {name: self.export_mesh(name) for name in (house.name, house.sample) if name}
             if task in ("projects", "all"):
-                self.presets()
+                # A cropped sample shares the full house's print settings.
+                expected = self.presets(meshes[house.name][0].extents[0])
                 for name, (mesh, suspension) in meshes.items():
-                    self.export_project(name, mesh, suspension, compare)
+                    self.export_project(name, mesh, suspension, compare, expected)
         if task in ("render", "all"):
             self.render()
         print("Done. Project folder", house.root)
@@ -145,6 +147,10 @@ def main():
     parser.add_argument("task", choices=("draft", "meshes", "projects", "render", "all"))
     parser.add_argument("--compare", action="store_true", help="Also slice with uniform infill")
     args = parse_house_args(parser)
+    if args.task != "render":
+        issue = startup_issue(SCAD, args.house.root)
+        if issue:
+            parser.exit(1, f"{issue}\n")
     Builder(args.house).build(args.task, args.compare)
 
 

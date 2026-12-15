@@ -70,9 +70,23 @@ uv run --locked scripts/build.py houses/lake-house all --compare
 ```
 
 - Append `--width-mm 64.8` to each command for a separate 64.8 mm version. Substitute the requested finished width. With no flag the source sets the primary size.
+- Save requested [wall and infill settings](references/build.md#wall-loops-and-infill-by-width) in the house's `ornament.json` under `print_by_width_mm`. Rebuild and check the affected size's balance. If Studio shows a different value, reopen the exact 3MF as a project and inspect **Global → Strength**. A command-line slice alone can miss a desktop preset reset.
 - Inspect the actual images in the selected house's `.build/draft/` or `.build/<width>mm/draft/`. Show a clear front or three-quarter preview early, mention specific uncertainties and invite useful corrections, especially roof placement, opening counts and unseen sides. Use the available question tool when a decision matters. Continue independent checks while waiting. Pause for review only when requested or evidence is inadequate. Record corrections and regenerate affected outputs.
 - Check each size independently for finished dimensions, a single printable solid, cord clearance, visible details, slice warnings and hanging balance. Tune the eye or modifier from that size's slice. The default project has no balance modifier. Inspect the rendered views and tell the user to leave finished projects at **100%** in the slicer. If an application is unavailable, complete the possible outputs and identify what remains unverified.
 - Update the house README with the final decisions, reference list, links, print settings, estimates and known limitations. Add a relative link to the house in the local `houses/README.md`. Deliver the rendered preview, editable source, STL, P2S 3MF, Quick Look USDZ and Blender scene when available. Explain how to thread the hanger and open the 3MF as a project. Keep original photos local. Do not upload assets, send messages or initiate a print unless requested.
+
+### OpenSCAD startup check
+
+On macOS, run this in the normal sandbox from the workshop root before `draft`, `meshes`, `projects` or `all`. Use the same house path and `OPENSCAD` override as the planned build. The `render` task uses an existing STL and can skip the check.
+
+```sh
+python3 scripts/openscad.py houses/lake-house
+```
+
+The check inspects the selected app bundle without launching OpenSCAD. On Apple Silicon, it reports the known startup failure when the app bundles Qt 6.8 with the affected CPU check and the sandbox denies the read-only `hw.optional.neon` probe. Even a version command can crash in that setup. [OpenSCAD issue](https://github.com/openscad/openscad/issues/6712)
+
+- If the check reports this failure, request one-time approval to run the exact build command outside the sandbox. Preserve its task, width and other flags. If approval is unavailable or denied, report the blocker and continue work that can use existing files. Avoid retrying OpenSCAD in the same sandbox.
+- A silent exit with status zero lets the build proceed normally. The builder runs the same check before creating output.
 
 ## Learn from problems
 
