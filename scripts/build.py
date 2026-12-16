@@ -34,6 +34,7 @@ def profile(kind, name):
 class Builder:
     def __init__(self, house: House):
         self.house = house
+        self.companion = None
 
     def run(self, command, log):
         print("Running", " ".join(map(str, command)), flush=True)
@@ -57,6 +58,8 @@ class Builder:
                            "-D", "porch_test=" + porch, *size, self.house.source], dest.with_suffix(".log"))
         match = re.search(r"ECHO: suspension = (\[.*?\]), opening = ([\d.]+)", output)
         suspension, opening = (json.loads(match[1]), float(match[2])) if match else (None, None)
+        if name == self.house.name:
+            self.companion = self.house.companion(output)
         mesh = check_mesh(dest, suspension, opening)
         if width is not None and name == self.house.name and abs(mesh.extents[0] - width) > .01:
             raise ValueError(f"Requested {width} mm but the mesh spans {mesh.extents[0]:.3f} mm. "
@@ -162,7 +165,11 @@ def main():
         issue = startup_issue(SCAD, args.house.root)
         if issue:
             parser.exit(1, f"{issue}\n")
-    Builder(args.house).build(args.task, args.compare)
+    primary = Builder(args.house)
+    primary.build(args.task, args.compare)
+    if primary.companion is not None:
+        print(f"Building second size at {primary.companion.width_mm:g} mm")
+        Builder(primary.companion).build(args.task, args.compare)
 
 
 if __name__ == "__main__":

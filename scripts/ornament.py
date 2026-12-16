@@ -70,6 +70,18 @@ class House:
     width_mm: float | None = None
     print_by_width_mm: dict = field(default_factory=dict)
 
+    def companion(self, output):
+        """A primary SCAD export may request a second width from the same real span."""
+        if self.width_mm is not None:
+            return None
+        match = re.search(r"^ECHO: companion_width_mm = (.+)$", output, re.MULTILINE)
+        if not match:
+            return None
+        width = float(match[1])
+        if not 0 < width < math.inf:
+            raise ValueError("companion_width_mm must be a positive finite width in mm")
+        return replace(self, width_mm=width)
+
     def print_settings(self, measured_width):
         """Use the requested width, or the main STL's width for a primary build."""
         if self.width_mm is not None:

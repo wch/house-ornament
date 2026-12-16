@@ -5,9 +5,15 @@
 reference_width = 108;
 real_span_m = 11;
 reference_span = reference_width;
+// Set build_both=false for an explicit single scale or finished width.
 scale_denominator = 220;
+build_both = true;
 assert(real_span_m > 0 && reference_span > 0 && scale_denominator > 0);
-width_mm = round(10 * real_span_m * 1000 / scale_denominator * reference_width / reference_span) / 10;
+function scaled_width(denominator) =
+    round(10 * real_span_m * 1000 * (reference_width / reference_span) / denominator) / 10;
+width_mm = scaled_width(scale_denominator);
+if (build_both && scale_denominator == 220)
+    echo(companion_width_mm = scaled_width(160));
 factor = width_mm/reference_width;
 assert(width_mm > 0, "Choose a positive finished width in mm");
 hanging_eye = true;

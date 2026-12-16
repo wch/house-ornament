@@ -4,17 +4,17 @@ Run `uv run --locked scripts/build.py houses/<slug> <task>` from the workshop ro
 
 ## Calculate the finished width
 
-For new houses, [measure a real span](../SKILL.md#measure-the-house-at-1220) and locate the same endpoints in the reference geometry. The default scale is 1:220. Convert metres to millimetres by multiplying by 1000, or feet by 304.8.
+For new houses, [measure a real span](../SKILL.md#measure-the-house-for-both-scales) and locate the same endpoints in the reference geometry. Build both 1:220 and 1:160 by default. Compute each width directly from the measured span before rounding. Scaling an already rounded width can shift the result by 0.1 mm. Convert metres to millimetres by multiplying by 1000, or feet by 304.8.
 
 `finished width in mm = (real span in mm / scale denominator) × (reference_width / reference_span)`
 
-- For the full architectural width, the last ratio is 1. A 40 ft roof prints at 55.4 mm. For a partial span, use matching reference units. A measured 8.8 m wall spanning 88 units in a 108-unit design gives a 40 mm wall and a 49.1 mm overall width.
-- In a new [House.scad](../assets/House.scad), replace the fictional `real_span_m` and set `reference_span` and `scale_denominator`. The starter rounds only the final `width_mm` to 0.1 mm. Use that width for any `print_by_width_mm` entry. For a user-specified primary width, set `width_mm` directly. Keep the reference geometry, camera and modifier coordinate systems stable.
+- For the full architectural width, the last ratio is 1. A 40 ft roof prints at 55.4 mm at 1:220 and 76.2 mm at 1:160. For a partial span, use matching reference units. A measured 8.8 m wall spanning 88 units in a 108-unit design gives a 40 mm wall and 49.1 mm overall at 1:220, or a 55 mm wall and 67.5 mm overall at 1:160.
+- In a new [House.scad](../assets/House.scad), replace the fictional `real_span_m` and set `reference_span` and `scale_denominator`. The starter rounds only the final `width_mm` to 0.1 mm. Use that width for any `print_by_width_mm` entry. For one requested size, set `build_both = false` and change `scale_denominator` or set `width_mm` directly. Keep the reference geometry, camera and modifier coordinate systems stable.
 - Verify the exported width and compare a second architectural span against its real measurement divided by the scale denominator. Exclude the eye and deliberately oversized details from the scale check. Record any discrepancy. If the model cannot fit the printer at the target scale, explain the limit and propose a suitable size before changing scale.
 
 ## Additional print sizes
 
-Use the same SCAD file, settings and references for every width. The primary build uses the source's `width_mm`. For another size, add the same flag to all tasks, including a separate `render` if used.
+Use the same SCAD file, settings and references for every width. The primary build uses the source's `width_mm`. On new projects the starter also echoes `companion_width_mm` for 1:160. With no width flag, `draft`, `meshes`, `projects` and `all` repeat the same task and comparison settings for that second width. For example, an 11 m roof gives a primary width of 50 mm and a second build under `68.8mm/`. Keep the echo when replacing the starter geometry. For existing sources without that echo the original single build remains unchanged. An explicit width or a standalone `render` always processes one size. For another size, add the same flag to all tasks, including a separate `render` if used.
 
 ```sh
 uv run --locked scripts/build.py houses/lake-house draft --width-mm 64.8

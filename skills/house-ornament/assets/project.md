@@ -28,14 +28,14 @@ Compare the evidence below, including any disagreements and how they were resolv
 
 ## Scale and measurements
 
-Target **1:220** unless a different size is requested. Aim for horizontal dimensions within 5% where the evidence allows. Replace the fictional starter measurement before modeling this house.
+Build **1:220 and 1:160** unless a specific size is requested. Aim for horizontal dimensions within 5% where the evidence allows. Replace the fictional starter measurement before modeling this house.
 
 | Item | Evidence or calculation |
 | --- | --- |
 | Real span and endpoints | Pending. Identify eaves, walls or another measured span. |
 | Source and calibration | Link a measurement, plan or calibrated county aerial. Record date and units per pixel or scale bar. |
 | Independent check | Compare the same endpoints and check depth where possible. Explain discrepancies over 5%. |
-| Finished width | Real span in mm ÷ 220 × reference width ÷ matching reference span. Record the chosen width and scale for each size. |
+| Finished width | Real span in mm ÷ scale denominator × reference width ÷ matching reference span. Calculate separately for 220 and 160, then round each to 0.1 mm. |
 | Uncertainty | Note any provisional estimates, uncertain heights and print-driven exceptions. |
 
 ## Decisions and revisions
@@ -44,7 +44,7 @@ Record the chosen era, distinctive features, approximations, owner corrections a
 
 ## Build and review
 
-Keep one editable [House.scad](House.scad) for every size. Model with the street at negative Y. Set `real_span_m`, `reference_span` and `scale_denominator` to calculate the primary `width_mm`, or set a requested width directly. Keep the reference width fixed. Scale the architecture, give fine details printable minimums and keep the hanger and cord passage in physical millimetres. Use [ornament.json](ornament.json) for print and preview settings.
+Keep one editable [House.scad](House.scad) for every size. Model with the street at negative Y. Set `real_span_m` and `reference_span`. Keep the `companion_width_mm` echo for the automatic second size. For a single print set `build_both = false` and change `scale_denominator` or set `width_mm` directly. Keep the reference width fixed. Scale the architecture, give fine details printable minimums and keep the hanger and cord passage in physical millimetres. Use [ornament.json](ornament.json) for print and preview settings.
 
 Run from the shared workshop root with uv, a Manifold-enabled OpenSCAD and Bambu Studio installed.
 
@@ -54,7 +54,7 @@ uv run --locked scripts/build.py {{house_path}} projects --compare
 uv run --locked scripts/build.py {{house_path}} all --compare
 ```
 
-Draft views and logs stay in `.build/`. The final build writes [Print](Print/) and [Preview](Preview/). It uses the locked Blender Python module for the images and keeps Bambu Studio data local to the build. It never sends a job to a printer. Rebuild after changing the design. Preserve any manually edited outputs under new names.
+These commands build both scales automatically. The primary folders hold 1:220 and the width subfolders hold 1:160. A width flag selects only one size. Draft views and logs stay in `.build/`. The final build writes [Print](Print/) and [Preview](Preview/). It uses the locked Blender Python module for the images and keeps Bambu Studio data local to the build. It never sends a job to a printer. Rebuild after changing the design. Preserve any manually edited outputs under new names.
 
 For an additional size, pass its finished width in millimetres to each command. For example, 60% of a 108 mm print is 64.8 mm.
 
@@ -75,4 +75,5 @@ Leave each finished project at **100%** in the slicer. Inspect the actual slice 
 
 | Finished width | Dimensions, W × D × H | Print and preview links | Material and time | Cord clearance and balance | Status |
 | --- | --- | --- | --- | --- | --- |
-| Pending measurement | | | | | Starter only |
+| 1:220 · pending measurement | | | | | Starter only |
+| 1:160 · pending measurement | | | | | Starter only |

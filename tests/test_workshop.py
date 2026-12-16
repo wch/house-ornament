@@ -49,8 +49,9 @@ class WorkshopTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         folder = self.workspace / "houses/lake-house"
         guide = (folder / "README.md").read_text()
-        self.assertIn("1:220", result.stdout)
-        self.assertIn("1:220", guide)
+        for scale in ("1:220", "1:160"):
+            self.assertIn(scale, result.stdout)
+            self.assertIn(scale, guide)
         self.assertIn("Independent check", guide)
         self.assertIn("5%", guide)
         self.assertNotIn("108 mm default", guide)
@@ -59,6 +60,26 @@ class WorkshopTest(unittest.TestCase):
         for field in ("real_span_m", "reference_span"):
             self.assertIn(field, guide)
             self.assertIn(field, source)
+
+    def test_companion_uses_scad_width_once_and_keeps_settings(self):
+        self.assertEqual(self.start("Lake House").returncode, 0)
+        folder = self.workspace / "houses/lake-house"
+        (folder / "ornament.json").write_text(json.dumps({
+            "name": "House", "print_by_width_mm": {"68.8": {"wall_loops": 3}}
+        }))
+        primary = House.load(folder)
+        self.assertIsNone(primary.companion("ECHO: suspension = [10, 5, 8]"))
+        log = "ECHO: companion_width_mm = 68.8\nECHO: suspension = [10, 5, 8]\n"
+        second = primary.companion(log)
+        self.assertEqual(second.source, primary.source)
+        self.assertEqual(second.prints, primary.prints / "68.8mm")
+        self.assertEqual(second.print_settings(68.8), {"wall_loops": "3"})
+        self.assertIsNone(second.companion(log))
+        explicit = parse_house_args(house_parser("test"), [str(folder), "--width-mm", "65"]).house
+        self.assertIsNone(explicit.companion(log))
+        for invalid in ("0", "-1", "nan", "inf", "undef"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                primary.companion("ECHO: companion_width_mm = " + invalid)
 
     def test_alternate_sizes_share_inputs_and_separate_outputs(self):
         self.assertEqual(self.start("Lake House").returncode, 0)
