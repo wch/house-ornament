@@ -1,7 +1,13 @@
 // Starter geometry only. Replace the example with the observed house.
 // Street view coordinates in mm. X right, Y toward the yard, Z up from the bed.
-width_mm = 108;
+// Fictional 11 m full width. Replace with a measured span and its matching
+// distance in the reference design. Keep the cord hardware in finished mm.
 reference_width = 108;
+real_span_m = 11;
+reference_span = reference_width;
+scale_denominator = 220;
+assert(real_span_m > 0 && reference_span > 0 && scale_denominator > 0);
+width_mm = round(10 * real_span_m * 1000 / scale_denominator * reference_width / reference_span) / 10;
 factor = width_mm/reference_width;
 assert(width_mm > 0, "Choose a positive finished width in mm");
 hanging_eye = true;

@@ -1,12 +1,16 @@
 """Keep the P2S process overrides in sync across Studio's desktop and CLI paths."""
 import json
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 
 def configure_process(process, size_settings):
     """Apply the workshop preset, then the selected house width's overrides."""
     walls_and_infill = dict(wall_loops="2", sparse_infill_density="7%", sparse_infill_pattern="gyroid")
-    walls_and_infill.update(size_settings)
+    # The base is a modifier volume, never a Studio process override.
+    for key in walls_and_infill:
+        if key in size_settings:
+            walls_and_infill[key] = size_settings[key]
     overrides = dict(wall_generator="arachne", enable_support="0", brim_type="no_brim",
                      seam_position="back", outer_wall_speed=["70"] * 3, top_surface_speed=["70"] * 3,
                      **walls_and_infill)
@@ -15,6 +19,56 @@ def configure_process(process, size_settings):
     # even when the CLI slices the literal values. Slot zero is the process.
     process["different_settings_to_system"] = [";".join(sorted(overrides))]
     return walls_and_infill
+
+
+def base_modifier(size_settings, extents, project):
+    """Studio centers mesh vertices, but the component can have a translation."""
+    height = size_settings.get("base_infill_height_mm")
+    if not height:
+        return None
+    x, y, z = (float(length) / 2 for length in extents)
+    if height >= 2 * z:
+        raise ValueError("Base infill height must be below the top of the model")
+    with ZipFile(project) as archive:
+        model = ET.fromstring(archive.read("3D/3dmodel.model"))
+    [component] = model.findall(".//{*}component")
+    transform = list(map(float, component.get("transform", "1 0 0 0 1 0 0 0 1 0 0 0").split()))
+    if transform[:9] != [1, 0, 0, 0, 1, 0, 0, 0, 1]:
+        raise ValueError("Base infill requires an upright unscaled STL")
+    cx, cy, cz = transform[9:]
+    return dict(low=[cx - x, cy - y, cz - z], high=[cx + x, cy + y, cz - z + height],
+                density=size_settings["base_infill_percent"], pattern="gyroid",
+                label="Gyroid base")
+
+
+def check_base_transition(gcode, settings):
+    """Measure sparse filament on either side of the modifier in relative-E G-code."""
+    height = settings["base_infill_height_mm"]
+    below = above = None
+    z = previous = filament = 0.
+    sparse = False
+    with gcode.open() as lines:
+        for line in lines:
+            if line.startswith("; Z_HEIGHT:"):
+                if z:
+                    # Studio intersects the modifier at each layer's midpoint.
+                    if (previous + z) / 2 > height:
+                        above = (z, filament)
+                        break
+                    below = (z, filament)
+                previous, z = z, float(line.split(":")[1])
+                sparse, filament = False, 0.
+            elif line.startswith("; FEATURE:"):
+                sparse = line.strip() == "; FEATURE: Sparse infill"
+            elif sparse and line.startswith("G1 ") and (" X" in line or " Y" in line):
+                for field in line.partition(";")[0].split()[1:]:
+                    if field.startswith("E"):
+                        filament += max(0., float(field[1:]))
+    if not below or not above or not below[1]:
+        raise ValueError("No sparse base transition found. Check base height and bottom shell.")
+    print(f"Sparse filament at Z={below[0]} and {above[0]} mm: {below[1]:.2f} → {above[1]:.2f} mm")
+    if settings.get("sparse_infill_pattern") == "lightning" and below[1] <= above[1]:
+        raise ValueError("No drop in sparse extrusion above the Gyroid base. Check modifier placement.")
 
 
 def check_print_settings(project, gcode, expected):

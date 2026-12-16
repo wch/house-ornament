@@ -73,7 +73,7 @@ def main():
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"New project at {folder}\nPhoto folder at {folder / 'References'}")
-    print("The example shape is for testing. Model the actual house from references before delivery.")
+    print("The example shape is for testing. Replace its fictional span with a measured one for 1:220 scale or set the requested width.")
     print(f"Build from {WORKSHOP}\nuv run --locked scripts/build.py {build_target(folder)} draft")
 
 

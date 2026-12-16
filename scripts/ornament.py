@@ -23,7 +23,8 @@ def parse_print_settings(entries):
             raise ValueError(f"Duplicate print width {key} mm")
         if not isinstance(options, dict):
             raise ValueError(f"{label} must be an object")
-        unknown = options.keys() - {"wall_loops", "infill_percent", "infill_pattern"}
+        unknown = options.keys() - {"wall_loops", "infill_percent", "infill_pattern",
+                                    "base_infill_height_mm", "base_infill_percent"}
         if unknown:
             raise ValueError(f"{label} has unknown settings: {sorted(unknown)}")
         settings = {}
@@ -43,6 +44,18 @@ def parse_print_settings(entries):
                 raise ValueError(f"{label}.infill_pattern must be a Bambu sparse infill identifier")
             pattern = pattern.lower()
             settings["sparse_infill_pattern"] = "zig-zag" if pattern == "rectilinear" else pattern
+        lightning = settings.get("sparse_infill_pattern") == "lightning"
+        height = options.get("base_infill_height_mm", 3 if lightning else 0)
+        density = options.get("base_infill_percent", 20)
+        if type(height) not in (int, float) or not 0 <= height < math.inf:
+            raise ValueError(f"{label}.base_infill_height_mm must be a finite nonnegative number")
+        if type(density) not in (int, float) or not 0 < density < 100:
+            raise ValueError(f"{label}.base_infill_percent must be between 0 and 100 exclusive")
+        if height:
+            settings["base_infill_height_mm"] = height
+            settings["base_infill_percent"] = density
+        elif "base_infill_percent" in options:
+            raise ValueError(f"{label}.base_infill_percent requires a positive base height")
         sizes[width] = settings
     return sizes
 

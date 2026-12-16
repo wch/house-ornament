@@ -6,7 +6,9 @@ Local house projects live in `houses/`, which Git ignores. Each project has its 
 
 Try **“Make a model of the house at [street, city, state].”** You can also ask **“Use $house-ornament for [address].”** Mention a particular year, special memories or a different printer if you like. The [agent guide](AGENTS.md) and [house-ornament skill](skills/house-ornament/SKILL.md) cover reference gathering, draft review, revisions and verified export.
 
-Add photos to the new project's `References/` folder or tell the agent where they already are. A clear front photograph is especially helpful if street views are obstructed. Each project starts with an example shape, the P2S and 108 mm defaults, and no counterweight. The agent models the house from evidence and checks the balance from that house's own slice.
+Add photos to the new project's `References/` folder or tell the agent where they already are. A clear front photograph is especially helpful if street views are obstructed. Each project starts with an example shape, a P2S profile and no counterweight. The agent models the house from evidence and checks the balance from that house's own slice.
+
+New ornaments use [1:220 scale](skills/house-ornament/SKILL.md#measure-the-house-at-1220) by default. A house 11 m across prints 50 mm wide. The goal is to reproduce horizontal dimensions within 5% where the evidence allows. A known exterior measurement with clear endpoints helps check the aerial estimate. You can request a different scale or finished width. Existing projects keep their sizes.
 
 ## Multiple print sizes
 
@@ -18,7 +20,7 @@ uv run --locked scripts/build.py houses/lake-house all --compare --width-mm 64.8
 
 Use the same flag for drafts and individual tasks. This example writes to `Print/64.8mm/`, `Preview/64.8mm/` and `.build/64.8mm/`. Without the flag the builder keeps the primary size and paths. Check older models for uniformly scaled hardware before resizing. Leave each finished 3MF at 100% in Bambu Studio.
 
-Set [wall loops and infill by width](skills/house-ornament/references/build.md#wall-loops-and-infill-by-width) in the house's `ornament.json`. Sizes without overrides use two wall loops and 7% Gyroid. The builder checks the saved Studio overrides and the sliced values before delivering each 3MF.
+Set [wall loops and infill by width](skills/house-ornament/references/build.md#wall-loops-and-infill-by-width) in the house's `ornament.json`. Sizes without overrides use two wall loops and 7% Gyroid. Selecting Lightning adds 20% Gyroid in the first 3 mm, including the solid floor in that height. The builder checks Studio overrides, modifier settings and the sliced transition before delivering each 3MF.
 
 ## Inside each house
 
@@ -44,7 +46,7 @@ The workshop's [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) and [.python
 | --- | --- |
 | `draft` | Three quick views in `.build/draft/`. Finished files stay untouched. |
 | `meshes` | Checked STL files in `Print/` |
-| `projects` | Meshes, P2S projects and local slicing checks. Add `--compare` to compare a balance modifier with uniform infill. |
+| `projects` | Meshes, P2S projects and local slicing checks. Add `--compare` to compare base and balance modifiers with an unmodified slice. |
 | `render` | Renders, Blender scene and USDZ in `Preview/` from the current STL |
 | `all` | All finished print and preview files |
 

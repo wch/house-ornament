@@ -11,7 +11,7 @@ from balance import add_modifier, check_modifier
 from checks import check_mesh, check_slice
 from openscad import openscad_executable, startup_issue
 from ornament import House, house_parser, parse_house_args
-from print_settings import check_print_settings, configure_process
+from print_settings import base_modifier, check_base_transition, check_print_settings, configure_process
 
 RENDER = Path(__file__).resolve().with_name("render.py")
 SCAD = openscad_executable()
@@ -65,11 +65,11 @@ class Builder:
             shutil.copyfile(dest, self.house.prints / dest.name)
         return mesh, suspension
 
-    def presets(self, measured_width):
+    def presets(self, size_settings):
         machine = profile("machine", "Bambu Lab P2S 0.4 nozzle")
         process = profile("process", "0.12mm High Quality @BBL P2S")
         filament = profile("filament", "Bambu PLA Basic @BBL P2S")
-        expected = configure_process(process, self.house.print_settings(measured_width))
+        expected = configure_process(process, size_settings)
         for kind, data in (("machine", machine), ("process", process), ("filament", filament)):
             (self.house.build / (kind + ".json")).write_text(json.dumps(data, indent=2))
         return expected
@@ -87,7 +87,7 @@ class Builder:
         result = self.bambu(folder, "--slice", "1", project)
         check_slice(folder, result, mesh, suspension)
 
-    def export_project(self, name, mesh, suspension, compare, expected):
+    def export_project(self, name, mesh, suspension, compare, expected, size_settings):
         """Export a clean 3MF, insert the local infill setting and re-slice the project."""
         folder = self.house.build / name
         filename = name + "-P2S.3mf"
@@ -98,19 +98,29 @@ class Builder:
                    "--allow-rotations=0", "--export-3mf", filename, self.house.prints / (name + ".stl"))
         final = folder / "checked" / filename
         final.parent.mkdir(exist_ok=True)
-        if suspension is None or not self.house.modifier:
+        bottom = base_modifier(size_settings, mesh.extents, base)
+        balance = self.house.modifier if suspension is not None else None
+        if not (bottom or balance):
             shutil.copyfile(base, final)
         else:
             if compare:
                 print("Uniform infill comparison")
                 self.slice_project(base, folder / "uniform", mesh, suspension)
-            add_modifier(base, final, mesh.extents[0], **self.house.modifier)
+            if balance:
+                target = folder / "balanced.3mf" if bottom else final
+                add_modifier(base, target, mesh.extents[0], **balance)
+                base = target
+            if bottom:
+                add_modifier(base, final, mesh.extents[0], **bottom)
             # Re-export into the scratch folder to see how Studio parsed the settings.
             review = folder / "roundtrip"
             self.bambu(review, "--export-3mf", filename, final)
             check_modifier(final, review / filename)
         self.slice_project(final, folder / "sliced", mesh, suspension)
-        check_print_settings(final, folder / "sliced/plate_1.gcode", expected)
+        gcode = folder / "sliced/plate_1.gcode"
+        check_print_settings(final, gcode, expected)
+        if bottom:
+            check_base_transition(gcode, size_settings)
         shutil.copyfile(final, self.house.prints / filename)
 
     def render(self, draft=False):
@@ -134,9 +144,10 @@ class Builder:
             meshes = {name: self.export_mesh(name) for name in (house.name, house.sample) if name}
             if task in ("projects", "all"):
                 # A cropped sample shares the full house's print settings.
-                expected = self.presets(meshes[house.name][0].extents[0])
+                settings = house.print_settings(meshes[house.name][0].extents[0])
+                expected = self.presets(settings)
                 for name, (mesh, suspension) in meshes.items():
-                    self.export_project(name, mesh, suspension, compare, expected)
+                    self.export_project(name, mesh, suspension, compare, expected, settings)
         if task in ("render", "all"):
             self.render()
         print("Done. Project folder", house.root)

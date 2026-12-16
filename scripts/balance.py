@@ -35,17 +35,17 @@ def add_modifier(source: Path, target: Path, width, *, low, high, density, patte
         model = ET.fromstring(src.read(main))
         config = ET.fromstring(src.read(settings))
         [components] = model.findall(".//{*}components")
-        [component] = components
+        component = components[0]
         [obj] = config.findall("object")
-        [part] = obj.findall("part")
+        [part] = obj.findall("part[@subtype='normal_part']")
         path = component.attrib[f"{{{PRODUCTION}}}path"]
         meshfile = path.lstrip("/")
         resource = ET.fromstring(src.read(meshfile))
         [resources] = resource.findall("{*}resources")
-        [body] = resources
-        if part.get("subtype") != "normal_part" or part.get("id") != body.get("id"):
+        body = resources[0]
+        if part.get("id") != body.get("id") or component.get("objectid") != body.get("id"):
             raise ValueError("Expected one Bambu Studio STL part")
-        number = str(max(int(body.get("id")), int(obj.get("id"))) + 1)
+        number = str(max(int(node.get("id")) for node in [obj, *resources]) + 1)
         # A component transform uses four rows of three. The settings matrix
         # represents the same transform as a row-major 4x4 with translation last.
         ET.SubElement(components, "component", {
@@ -70,7 +70,7 @@ def add_modifier(source: Path, target: Path, width, *, low, high, density, patte
         for key, value in {
             "name": label,
             "matrix": " ".join(map(str, shift.flat)),
-            "sparse_infill_density": f"{density}%",
+            "sparse_infill_density": str(density).removesuffix(".0") + "%",
             "sparse_infill_pattern": pattern,
         }.items():
             ET.SubElement(part, "metadata", key=key, value=value)
@@ -92,11 +92,14 @@ def check_modifier(original: Path, reexported: Path):
     def infill(path):
         with ZipFile(path) as archive:
             config = ET.fromstring(archive.read("Metadata/model_settings.config"))
-        [part] = config.findall("./object/part[@subtype='modifier_part']")
-        settings = {item.get("key"): item.get("value") for item in part.findall("metadata")}
-        return settings["sparse_infill_density"], settings["sparse_infill_pattern"]
+        regions = []
+        for part in config.findall("./object/part[@subtype='modifier_part']"):
+            settings = {item.get("key"): item.get("value") for item in part.findall("metadata")}
+            regions.append((settings["name"], settings["sparse_infill_density"],
+                            settings["sparse_infill_pattern"]))
+        return sorted(regions)
 
     requested, retained = infill(original), infill(reexported)
-    if requested != retained:
+    if not requested or requested != retained:
         raise ValueError(f"Bambu Studio changed modifier infill from {requested} to {retained}")
     print("Modifier infill retained on re-export", *retained)

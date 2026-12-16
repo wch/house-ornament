@@ -44,6 +44,22 @@ class WorkshopTest(unittest.TestCase):
         self.assertTrue((ROOT / "scripts/build.py").is_file())
         self.assertFalse((folder / ".venv").exists())
 
+    def test_new_house_prompts_for_scale_evidence(self):
+        result = self.start("Lake House")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        folder = self.workspace / "houses/lake-house"
+        guide = (folder / "README.md").read_text()
+        self.assertIn("1:220", result.stdout)
+        self.assertIn("1:220", guide)
+        self.assertIn("Independent check", guide)
+        self.assertIn("5%", guide)
+        self.assertNotIn("108 mm default", guide)
+        source = (folder / "House.scad").read_text()
+        self.assertIn("scale_denominator = 220;", source)
+        for field in ("real_span_m", "reference_span"):
+            self.assertIn(field, guide)
+            self.assertIn(field, source)
+
     def test_alternate_sizes_share_inputs_and_separate_outputs(self):
         self.assertEqual(self.start("Lake House").returncode, 0)
         folder = self.workspace / "houses/lake-house"

@@ -2,6 +2,16 @@
 
 Run `uv run --locked scripts/build.py houses/<slug> <task>` from the workshop root. The selected folder contains `ornament.json`. Its `name` matches the OpenSCAD file stem. All output paths below are relative to that folder. The draft command stages a mesh and three previews in `.build/`. It leaves finished output alone. `meshes` checks and exports STL. `projects` adds the Bambu projects and local trial slices. `render` uses the current exported STL. `all` rebuilds everything. Recheck `Print/` and `Preview/` for stale manually saved images before sharing. Preserve user edits.
 
+## Calculate the finished width
+
+For new houses, [measure a real span](../SKILL.md#measure-the-house-at-1220) and locate the same endpoints in the reference geometry. The default scale is 1:220. Convert metres to millimetres by multiplying by 1000, or feet by 304.8.
+
+`finished width in mm = (real span in mm / scale denominator) × (reference_width / reference_span)`
+
+- For the full architectural width, the last ratio is 1. A 40 ft roof prints at 55.4 mm. For a partial span, use matching reference units. A measured 8.8 m wall spanning 88 units in a 108-unit design gives a 40 mm wall and a 49.1 mm overall width.
+- In a new [House.scad](../assets/House.scad), replace the fictional `real_span_m` and set `reference_span` and `scale_denominator`. The starter rounds only the final `width_mm` to 0.1 mm. Use that width for any `print_by_width_mm` entry. For a user-specified primary width, set `width_mm` directly. Keep the reference geometry, camera and modifier coordinate systems stable.
+- Verify the exported width and compare a second architectural span against its real measurement divided by the scale denominator. Exclude the eye and deliberately oversized details from the scale check. Record any discrepancy. If the model cannot fit the printer at the target scale, explain the limit and propose a suitable size before changing scale.
+
 ## Additional print sizes
 
 Use the same SCAD file, settings and references for every width. The primary build uses the source's `width_mm`. For another size, add the same flag to all tasks, including a separate `render` if used.
@@ -25,12 +35,22 @@ Add `print_by_width_mm` to the house's `ornament.json`. Use the finished width i
   "name": "House",
   "modifier": null,
   "print_by_width_mm": {
-    "64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}
+    "64.8": {
+      "wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning",
+      "base_infill_height_mm": 3, "base_infill_percent": 20
+    }
   }
 }
 ```
 
-Each field is optional. The defaults are two wall loops, 7% infill and Gyroid. Use a positive integer for `wall_loops`, a number from 0 to 100 for `infill_percent` and a Bambu sparse pattern identifier for `infill_pattern`. The builder translates `rectilinear` to `zig-zag`. It selects the entry matching `--width-mm` or, without the flag, the measured width of the main STL. A cropped sample uses the same settings as the full model. The optional balance modifier still controls its own region.
+Each field is optional. The defaults are two wall loops, 7% infill and Gyroid. Use a positive integer for `wall_loops`, a number from 0 to 100 for `infill_percent` and a Bambu sparse pattern identifier for `infill_pattern`. The builder translates `rectilinear` to `zig-zag`. It selects the entry matching `--width-mm` or, without the flag, the measured width of the main STL. A cropped sample uses the same settings as the full model. Keep any separate hanging balance box above the reinforced base to avoid conflicting settings.
+
+**Reinforcing a flat floor**
+
+- Selecting Lightning automatically adds a **Gyroid base** modifier on the next build, including for existing Lightning configurations. The height defaults to 3 mm from the plate at every scale. The five solid bottom layers occupy the first 0.68 mm on the stock profile. The remaining base depth gets 20% Gyroid. Lightning resumes above the box without a solid separator.
+- Adjust `base_infill_height_mm` in finished millimetres and `base_infill_percent` as a number strictly between 0 and 100. Use a height above the solid floor and below the top of the part. For plain Lightning, set the height to 0 and omit the percentage. Other patterns get a base only with an explicit positive height.
+- Open the 3MF **as a project** and inspect **Objects → Gyroid base**. The STL contains geometry only. The builder uses the exported component translation so the box starts at the underside even for an off-center model. It checks the modifier after Studio re-export and reports sparse filament on either side of the boundary. A missing base or a failure to drop at the switch to Lightning needs inspection. Verify coverage and branch support in Preview, typically at 2.96 and 3.08 mm. The filament comparison is a diagnostic, not a strength test.
+- Use `--compare` to compare with the same global settings without modifiers. Record both weight and hanging balance for the final slice. Test floor flex, sound and hanging on a real print.
 
 Run `projects --compare` or `all --compare` for each affected size and check the new balance. The builder marks the process overrides in `different_settings_to_system` and checks the wall count, density and pattern in both the 3MF and the G-code. Missing override markers can let desktop Studio restore the system preset even when the command-line slice looks right. To check the desktop result, open the matching 3MF as a project at 100% and inspect **Global → Strength → Walls** and **Sparse infill**.
 

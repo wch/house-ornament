@@ -26,13 +26,25 @@ Compare the evidence below, including any disagreements and how they were resolv
 | Left and right ends | | |
 | Backyard | | |
 
+## Scale and measurements
+
+Target **1:220** unless a different size is requested. Aim for horizontal dimensions within 5% where the evidence allows. Replace the fictional starter measurement before modeling this house.
+
+| Item | Evidence or calculation |
+| --- | --- |
+| Real span and endpoints | Pending. Identify eaves, walls or another measured span. |
+| Source and calibration | Link a measurement, plan or calibrated county aerial. Record date and units per pixel or scale bar. |
+| Independent check | Compare the same endpoints and check depth where possible. Explain discrepancies over 5%. |
+| Finished width | Real span in mm ÷ 220 × reference width ÷ matching reference span. Record the chosen width and scale for each size. |
+| Uncertainty | Note any provisional estimates, uncertain heights and print-driven exceptions. |
+
 ## Decisions and revisions
 
 Record the chosen era, distinctive features, approximations, owner corrections and any print-driven changes here. Update the status as the model develops.
 
 ## Build and review
 
-Keep one editable [House.scad](House.scad) for every size. Model in millimetres with the street at negative Y. Keep the reference width fixed and use `width_mm` for the primary print width, initially 108 mm. Scale the architecture, give fine details printable minimums and keep the hanger and cord passage in physical millimetres. Use [ornament.json](ornament.json) for print and preview settings.
+Keep one editable [House.scad](House.scad) for every size. Model with the street at negative Y. Set `real_span_m`, `reference_span` and `scale_denominator` to calculate the primary `width_mm`, or set a requested width directly. Keep the reference width fixed. Scale the architecture, give fine details printable minimums and keep the hanger and cord passage in physical millimetres. Use [ornament.json](ornament.json) for print and preview settings.
 
 Run from the shared workshop root with uv, a Manifold-enabled OpenSCAD and Bambu Studio installed.
 
@@ -55,12 +67,12 @@ This example uses `.build/64.8mm/`, `Print/64.8mm/` and `Preview/64.8mm/`. Check
 
 ## Printing
 
-Save size-specific settings in [ornament.json](ornament.json). For example, setting `"print_by_width_mm": {"64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}}` changes only the 64.8 mm version. Rebuild that width, verify **Global → Strength** in Bambu Studio and recheck the balance.
+Save size-specific settings in [ornament.json](ornament.json). For example, setting `"print_by_width_mm": {"64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}}` changes only the 64.8 mm version. Lightning includes 20% Gyroid in the bottom 3 mm by default. Customize `base_infill_height_mm` and `base_infill_percent` for that width, or use height zero alone for plain Lightning. Rebuild that width, verify **Global → Strength** and **Objects → Gyroid base** in Bambu Studio, inspect the layer transition and recheck the balance.
 
-The starting profile is a Bambu P2S with a 0.4 mm nozzle, PLA Basic, a textured PEI plate, 0.12 mm layers after a 0.20 mm first layer, two walls, five top and bottom layers, 7% Gyroid and no supports. Verify the actual printer and material. Open the 3MF as a project to preserve any balance modifier.
+The starting profile is a Bambu P2S with a 0.4 mm nozzle, PLA Basic, a textured PEI plate, 0.12 mm layers after a 0.20 mm first layer, two walls, five top and bottom layers, 7% Gyroid and no supports. Verify the actual printer and material. Open the 3MF as a project to preserve the base and any balance modifier.
 
 Leave each finished project at **100%** in the slicer. Inspect the actual slice for missing details or closed gaps. Record the cord placement, per-size simplifications and any untested bridges. Check one physical print before making multiples.
 
 | Finished width | Dimensions, W × D × H | Print and preview links | Material and time | Cord clearance and balance | Status |
 | --- | --- | --- | --- | --- | --- |
-| 108 mm default | | | | | Starter only |
+| Pending measurement | | | | | Starter only |
