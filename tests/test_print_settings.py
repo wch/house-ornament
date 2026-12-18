@@ -27,17 +27,17 @@ class PrintSettingsTest(unittest.TestCase):
     def test_selects_per_size_and_marks_desktop_overrides(self):
         for args, measured, loops, density, pattern in (
             (["--width-mm", "75.00"], 75, "4", "15%", "lightning"),
-            ([], 108, "2", "7%", "gyroid"),
-            ([], 64.800003, "2", "12.5%", "gyroid"),
-            (["--width-mm", "64.8"], 64.8, "2", "12.5%", "gyroid"),
-            (["--width-mm", "75.01"], 75.01, "2", "7%", "gyroid"),
+            ([], 108, "2", "6%", "alignedrectilinear"),
+            ([], 64.800003, "2", "12.5%", "alignedrectilinear"),
+            (["--width-mm", "64.8"], 64.8, "2", "12.5%", "alignedrectilinear"),
+            (["--width-mm", "75.01"], 75.01, "2", "6%", "alignedrectilinear"),
         ):
             with self.subTest(args=args, measured=measured):
                 house = parse_house_args(house_parser("test"), [str(self.root), *args]).house
                 process = {"layer_height": "0.12", "sparse_infill_pattern": "gyroid"}
                 expected = configure_process(process, house.print_settings(measured))
-                self.assertEqual(expected, dict(wall_loops=loops, sparse_infill_density=density,
-                                                sparse_infill_pattern=pattern))
+                self.assertEqual((expected["wall_loops"], expected["sparse_infill_density"],
+                                  expected["sparse_infill_pattern"]), (loops, density, pattern))
                 self.assertEqual(process["layer_height"], "0.12")
                 self.assertEqual(process["wall_generator"], "arachne")
                 marked = process["different_settings_to_system"][0].split(";")
@@ -48,8 +48,44 @@ class PrintSettingsTest(unittest.TestCase):
     def test_legacy_house_uses_defaults(self):
         self.config.write_text('{"name":"House"}')
         settings = House.load(self.root).print_settings(75)
+        self.assertIsNone(base_modifier(settings, None, None))
         self.assertEqual(configure_process({}, settings), dict(
+            wall_loops="2", sparse_infill_density="6%", sparse_infill_pattern="alignedrectilinear",
+            infill_direction="90", sparse_infill_line_width="0.38", internal_solid_infill_line_width="0.5",
+            vertical_shell_speed=["50"] * 3, sparse_infill_anchor="1.5", sparse_infill_anchor_max="1.5"))
+
+    def test_direction_and_explicit_patterns(self):
+        sizes = parse_print_settings({
+            "50": {"infill_direction": 0},
+            "60": {"infill_pattern": "Gyroid"},
+            "70": {"infill_pattern": "rectilinear", "infill_direction": 37.5},
+            "80": {"base_infill_height_mm": 2},
+        })
+        self.assertEqual(configure_process({}, {}, 135)["infill_direction"], "135")
+        self.assertEqual(configure_process({}, sizes[50], 135)["infill_direction"], "0")
+        self.assertEqual(configure_process({}, sizes[60]), dict(
             wall_loops="2", sparse_infill_density="7%", sparse_infill_pattern="gyroid"))
+        self.assertEqual(configure_process({}, sizes[70]), dict(
+            wall_loops="2", sparse_infill_density="7%", sparse_infill_pattern="zig-zag",
+            infill_direction="37.5"))
+        self.assertEqual(sizes[80]["base_infill_height_mm"], 2)
+
+    def test_saved_direction_and_sliced_speed(self):
+        project, gcode = self.root / "House.3mf", self.root / "plate.gcode"
+        process = {}
+        expected = configure_process(process, {}, 0)
+        with ZipFile(project, "w") as archive:
+            archive.writestr("Metadata/project_settings.config", json.dumps(process))
+        values = dict(expected, vertical_shell_speed="50")
+        for option, value in [(None, None), ("infill_direction", "90"), ("vertical_shell_speed", "80%")]:
+            actual = values if option is None else {**values, option: value}
+            gcode.write_text("".join(f"; {k} = {v}\n" for k, v in actual.items()))
+            if option:
+                with self.assertRaisesRegex(ValueError, option):
+                    check_print_settings(project, gcode, expected)
+            else:
+                with redirect_stdout(io.StringIO()):
+                    check_print_settings(project, gcode, expected)
 
     def test_lightning_base_is_local_and_uses_finished_millimetres(self):
         house = House.load(self.root)
@@ -96,6 +132,7 @@ class PrintSettingsTest(unittest.TestCase):
         for sizes in ([], {"-3": {}}, {"0": {}}, {"nan": {}}, {"75mm": {}},
                       {"75": {}, "75.0": {}}, {"75": []}, {"75": {"walls": 4}},
                       *({"75": {"wall_loops": v}} for v in (False, 0, 1.5, "4")),
+                      *({"75": {"infill_direction": v}} for v in (-1, 180, True, "90", float("nan"))),
                       *({"75": {"infill_percent": v}} for v in (True, "15%", -1, 101, float("nan"))),
                       *({"75": {"base_infill_height_mm": v}} for v in (-1, True, "3", float("inf"))),
                       *({"75": {"infill_pattern": "lightning", "base_infill_percent": v}}

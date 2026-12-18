@@ -20,7 +20,9 @@ uv run --locked scripts/build.py houses/lake-house all --compare --width-mm 64.8
 
 Use the same flag for drafts and individual tasks. This example writes to `Print/64.8mm/`, `Preview/64.8mm/` and `.build/64.8mm/`. With no width flag, a new house builds 1:220 in the primary folders and 1:160 in its own width folders. Earlier designs without a companion width keep their previous behavior. A standalone `render` uses one existing STL per call. Check older models for uniformly scaled hardware before resizing. Leave each finished 3MF at 100% in Bambu Studio.
 
-Set [wall loops and infill by width](skills/house-ornament/references/build.md#wall-loops-and-infill-by-width) in the house's `ornament.json`. Sizes without overrides use two wall loops and 7% Gyroid. Selecting Lightning adds 20% Gyroid in the first 3 mm, including the solid floor in that height. The builder checks Studio overrides, modifier settings and the sliced transition before delivering each 3MF.
+The default is two walls and **6% Aligned Rectilinear**. Continuous ribs start on the five solid bottom layers, so no extra Gyroid base is needed for roof support. The builder [orients ribs up each broad roof slope](skills/house-ornament/references/build.md#roof-direction) and adds local direction modifiers for wings with different ridges. Check the sliced paths at roof junctions and test floor stiffness on the first print.
+
+Set [wall loops and infill by width](skills/house-ornament/references/build.md#wall-loops-and-infill-by-width) in `ornament.json`. Existing explicit patterns take precedence, including Lightning with its optional reinforced base. Unspecified patterns use the new default on rebuild. Recheck weight and hanging balance before replacing earlier prints.
 
 ## Inside each house
 
@@ -46,7 +48,7 @@ The workshop's [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) and [.python
 | --- | --- |
 | `draft` | Three quick views in `.build/draft/`. Finished files stay untouched. |
 | `meshes` | Checked STL files in `Print/` |
-| `projects` | Meshes, P2S projects and local slicing checks. Add `--compare` to compare base and balance modifiers with an unmodified slice. |
+| `projects` | Meshes, P2S projects and local slicing checks. Add `--compare` to compare roof, base and balance modifiers with an unmodified slice. |
 | `render` | Renders, Blender scene and USDZ in `Preview/` from the current STL |
 | `all` | All finished print and preview files |
 

@@ -4,13 +4,22 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 
-def configure_process(process, size_settings):
+ALIGNED = "alignedrectilinear"
+
+
+def configure_process(process, size_settings, roof_direction=90):
     """Apply the workshop preset, then the selected house width's overrides."""
-    walls_and_infill = dict(wall_loops="2", sparse_infill_density="7%", sparse_infill_pattern="gyroid")
-    # The base is a modifier volume, never a Studio process override.
-    for key in walls_and_infill:
-        if key in size_settings:
-            walls_and_infill[key] = size_settings[key]
+    pattern = size_settings.get("sparse_infill_pattern", ALIGNED)
+    density = "6%" if pattern == ALIGNED else "7%"
+    walls_and_infill = dict(wall_loops=size_settings.get("wall_loops", "2"),
+                            sparse_infill_density=size_settings.get("sparse_infill_density", density),
+                            sparse_infill_pattern=pattern)
+    if pattern == ALIGNED:
+        walls_and_infill.update(infill_direction=str(roof_direction), sparse_infill_line_width="0.38",
+                                internal_solid_infill_line_width="0.5", vertical_shell_speed=["50"] * 3,
+                                sparse_infill_anchor="1.5", sparse_infill_anchor_max="1.5")
+    if "infill_direction" in size_settings:
+        walls_and_infill["infill_direction"] = size_settings["infill_direction"]
     overrides = dict(wall_generator="arachne", enable_support="0", brim_type="no_brim",
                      seam_position="back", outer_wall_speed=["70"] * 3, top_surface_speed=["70"] * 3,
                      **walls_and_infill)
@@ -91,6 +100,8 @@ def check_print_settings(project, gcode, expected):
                 sliced[key] = value.strip()
     for name, actual in ((project.name, saved), (gcode.name, sliced)):
         for key, value in expected.items():
-            if actual.get(key) != value:
-                raise ValueError(f"{name}: expected {key}={value}, got {actual.get(key)!r}")
+            # Studio collapses identical speed slots to one value in the G-code.
+            wanted = value[0] if actual is sliced and isinstance(value, list) else value
+            if actual.get(key) != wanted:
+                raise ValueError(f"{name}: expected {key}={wanted}, got {actual.get(key)!r}")
     print("Verified Studio overrides and sliced settings", expected)

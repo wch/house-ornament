@@ -24,8 +24,15 @@ def add_modifier(source: Path, target: Path, width, *, low, high, density, patte
     # Bambu Studio uses zig-zag as the stored key for the Rectilinear label.
     if pattern.lower() == "rectilinear":
         pattern = "zig-zag"
-    center = bounds.mean(axis=0)
     block = trimesh.creation.box(extents=bounds[1] - bounds[0])
+    add_part(source, target, block, bounds.mean(axis=0), label, {
+        "sparse_infill_density": str(density).removesuffix(".0") + "%",
+        "sparse_infill_pattern": pattern,
+    })
+
+
+def add_part(source, target, block, center, label, overrides):
+    """Append a nonprinting volume in the same object coordinates as the STL."""
     shift = np.eye(4)
     shift[:3, 3] = center
 
@@ -70,11 +77,10 @@ def add_modifier(source: Path, target: Path, width, *, low, high, density, patte
         for key, value in {
             "name": label,
             "matrix": " ".join(map(str, shift.flat)),
-            "sparse_infill_density": str(density).removesuffix(".0") + "%",
-            "sparse_infill_pattern": pattern,
+            **overrides,
         }.items():
             ET.SubElement(part, "metadata", key=key, value=value)
-        ET.SubElement(part, "mesh_stat", face_count="12", edges_fixed="0",
+        ET.SubElement(part, "mesh_stat", face_count=str(len(block.faces)), edges_fixed="0",
                       degenerate_facets="0", facets_removed="0", facets_reversed="0",
                       backwards_edges="0")
         modified = {main: model, meshfile: resource, settings: config}
@@ -95,8 +101,8 @@ def check_modifier(original: Path, reexported: Path):
         regions = []
         for part in config.findall("./object/part[@subtype='modifier_part']"):
             settings = {item.get("key"): item.get("value") for item in part.findall("metadata")}
-            regions.append((settings["name"], settings["sparse_infill_density"],
-                            settings["sparse_infill_pattern"]))
+            keys = ("name", "sparse_infill_density", "sparse_infill_pattern", "infill_direction")
+            regions.append(tuple(settings.get(key, "") for key in keys))
         return sorted(regions)
 
     requested, retained = infill(original), infill(reexported)

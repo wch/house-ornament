@@ -67,9 +67,11 @@ This example uses `.build/64.8mm/`, `Print/64.8mm/` and `Preview/64.8mm/`. Check
 
 ## Printing
 
-Save size-specific settings in [ornament.json](ornament.json). For example, setting `"print_by_width_mm": {"64.8": {"wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning"}}` changes only the 64.8 mm version. Lightning includes 20% Gyroid in the bottom 3 mm by default. Customize `base_infill_height_mm` and `base_infill_percent` for that width, or use height zero alone for plain Lightning. Rebuild that width, verify **Global → Strength** and **Objects → Gyroid base** in Bambu Studio, inspect the layer transition and recheck the balance.
+The starting profile uses a Bambu P2S with a 0.4 mm nozzle, PLA Basic, textured PEI, a 0.20 mm first layer and 0.12 mm layers thereafter. It uses two walls, five solid top and bottom layers, **6% Aligned Rectilinear** and no supports. The ribs start directly on the solid floor. Check floor flex on the first print.
 
-The starting profile is a Bambu P2S with a 0.4 mm nozzle, PLA Basic, a textured PEI plate, 0.12 mm layers after a 0.20 mm first layer, two walls, five top and bottom layers, 7% Gyroid and no supports. Verify the actual printer and material. Open the 3MF as a project to preserve the base and any balance modifier.
+Save per-size overrides in [ornament.json](ornament.json) under `print_by_width_mm`. Leave `infill_direction` unset for automatic directions. Explicit Lightning adds 20% Gyroid in the bottom 3 mm unless overridden. Open the 3MF as a project in its saved orientation. Verify **Global → Strength**, **Objects**, any base transition and the sliced paths.
+
+For each size, record each roof region, ridge and rib directions, sampled layer heights, largest gap between rib contacts and any unresolved spans. Ribs should run uphill across long roof passes. Check automatic direction changes at hips and intersecting wings, and inspect small dormers separately.
 
 Leave each finished project at **100%** in the slicer. Inspect the actual slice for missing details or closed gaps. Record the cord placement, per-size simplifications and any untested bridges. Check one physical print before making multiples.
 

@@ -36,21 +36,29 @@ Add `print_by_width_mm` to the house's `ornament.json`. Use the finished width i
   "modifier": null,
   "print_by_width_mm": {
     "64.8": {
-      "wall_loops": 4, "infill_percent": 15, "infill_pattern": "lightning",
-      "base_infill_height_mm": 3, "base_infill_percent": 20
+      "wall_loops": 3, "infill_percent": 8, "infill_pattern": "alignedrectilinear"
     }
   }
 }
 ```
 
-Each field is optional. The defaults are two wall loops, 7% infill and Gyroid. Use a positive integer for `wall_loops`, a number from 0 to 100 for `infill_percent` and a Bambu sparse pattern identifier for `infill_pattern`. The builder translates `rectilinear` to `zig-zag`. It selects the entry matching `--width-mm` or, without the flag, the measured width of the main STL. A cropped sample uses the same settings as the full model. Keep any separate hanging balance box above the reinforced base to avoid conflicting settings.
+Each field is optional. Sizes without overrides use two wall loops and **6% Aligned Rectilinear**. Use a positive integer for `wall_loops`, a number from 0 to 100 for `infill_percent` and a Bambu identifier for `infill_pattern`. Ordinary `rectilinear` maps to `zig-zag` and alternates direction. Explicit alternative patterns retain the previous 7% fallback when density is omitted. The builder uses `--width-mm` or the measured width of the main STL. Keep crops in the full model's coordinates so the same settings and roof regions apply.
+
+With the aligned pattern the 0.4 mm nozzle profile uses 0.38 mm sparse lines, 1.5 mm for both anchor settings, a 0.50 mm internal solid line width and 50 mm/s for floating vertical shells. At 0.12 mm layers this gives roughly 5.9 mm rib spacing. Treat that spacing as a starting point. The five solid bottom layers total 0.68 mm. Ribs rise directly from that floor without a Gyroid base. Check stiffness and sound on the first print. Only add reinforcement if needed and recheck the weight.
+
+### Roof direction
+
+1. Map each major roof plane using the street-facing SCAD axes. Run the ribs along the direction of steepest slope, perpendicular to the long contour passes. A ridge parallel to X needs 90° ribs along Y. A ridge parallel to Y needs 0° ribs along X. A 30° ridge needs 120° ribs. The two sides of a gable share one axis. Hips and crossed gables can need several.
+2. Leave `infill_direction` absent for automatic alignment. The builder projects upward-facing sloped triangles into plan view, rounds the downslope axis to whole degrees modulo 180 and groups equal axes. The largest projected group supplies the global direction. Other groups get **Roof ribs** modifiers covering their footprint from the floor or optional base through the roof. These set only direction. The builder repeats the analysis at each width. With no broad slope it falls back to 90°.
+3. Check the reported XY bounds against the plan. The filter skips near-flat or nearly vertical surfaces, pieces under 36 mm² and strips too narrow to contain a 1 mm radius circle. Overlapping projections favor the larger group. Inspect small dormers, curved roofs, stacked roofs, hanger cutouts and valleys separately. A numeric `infill_direction` from 0 up to but excluding 180 in a width entry forces one global angle and disables automatic regions for that width. For local corrections, edit or add a direction modifier over the affected footprint in Studio, save a separate project and verify the new slice. Record manual edits before rebuilding.
+4. Open the 3MF as a project at 100% in the saved orientation. Inspect **Global → Strength**, **Objects** and Preview by line type. The builder compares modifier settings after re-export and reports how many sparse strokes over 7 mm have the intended angle, using their midpoints. This diagnostic cannot establish coverage on its own. Check eaves, mid-slope, ridges and junctions in each region. Compare the innermost long roof line to infill immediately below it. Measure the longest stretches without contact and trace those ribs down through earlier layers. Check that balance modifiers preserve the intended support. If spans are long, correct the direction or increase local density and re-slice. Record sampled gaps, mass and predicted tilt by size. Test the physical print before making multiples.
 
 **Reinforcing a flat floor**
 
 - Selecting Lightning automatically adds a **Gyroid base** modifier on the next build, including for existing Lightning configurations. The height defaults to 3 mm from the plate at every scale. The five solid bottom layers occupy the first 0.68 mm on the stock profile. The remaining base depth gets 20% Gyroid. Lightning resumes above the box without a solid separator.
 - Adjust `base_infill_height_mm` in finished millimetres and `base_infill_percent` as a number strictly between 0 and 100. Use a height above the solid floor and below the top of the part. For plain Lightning, set the height to 0 and omit the percentage. Other patterns get a base only with an explicit positive height.
 - Open the 3MF **as a project** and inspect **Objects → Gyroid base**. The STL contains geometry only. The builder uses the exported component translation so the box starts at the underside even for an off-center model. It checks the modifier after Studio re-export and reports sparse filament on either side of the boundary. A missing base or a failure to drop at the switch to Lightning needs inspection. Verify coverage and branch support in Preview, typically at 2.96 and 3.08 mm. The filament comparison is a diagnostic, not a strength test.
-- Use `--compare` to compare with the same global settings without modifiers. Record both weight and hanging balance for the final slice. Test floor flex, sound and hanging on a real print.
+- Use `--compare` to compare with the same global settings without roof, base or balance modifiers. Keep a balance box above any reinforced base. Record both weight and hanging balance for the final slice. Test floor flex, sound and hanging on a real print.
 
 Run `projects --compare` or `all --compare` for each affected size and check the new balance. The builder marks the process overrides in `different_settings_to_system` and checks the wall count, density and pattern in both the 3MF and the G-code. Missing override markers can let desktop Studio restore the system preset even when the command-line slice looks right. To check the desktop result, open the matching 3MF as a project at 100% and inspect **Global → Strength → Walls** and **Sparse infill**.
 

@@ -7,11 +7,12 @@ import shutil
 import subprocess
 import sys
 
-from balance import add_modifier, check_modifier
+from balance import add_modifier, add_part, check_modifier
 from checks import check_mesh, check_slice
 from openscad import openscad_executable, startup_issue
 from ornament import House, house_parser, parse_house_args
-from print_settings import base_modifier, check_base_transition, check_print_settings, configure_process
+from print_settings import ALIGNED, base_modifier, check_base_transition, check_print_settings, configure_process
+from roof import check_ribs, crop_regions, roof_regions, roof_volume
 
 RENDER = Path(__file__).resolve().with_name("render.py")
 SCAD = openscad_executable()
@@ -68,11 +69,11 @@ class Builder:
             shutil.copyfile(dest, self.house.prints / dest.name)
         return mesh, suspension
 
-    def presets(self, size_settings):
+    def presets(self, size_settings, direction):
         machine = profile("machine", "Bambu Lab P2S 0.4 nozzle")
         process = profile("process", "0.12mm High Quality @BBL P2S")
         filament = profile("filament", "Bambu PLA Basic @BBL P2S")
-        expected = configure_process(process, size_settings)
+        expected = configure_process(process, size_settings, direction)
         for kind, data in (("machine", machine), ("process", process), ("filament", filament)):
             (self.house.build / (kind + ".json")).write_text(json.dumps(data, indent=2))
         return expected
@@ -89,8 +90,9 @@ class Builder:
     def slice_project(self, project, folder, mesh, suspension):
         result = self.bambu(folder, "--slice", "1", project)
         check_slice(folder, result, mesh, suspension)
+        return result["sliced_plates"][0]["objects"][0]["bbox"]
 
-    def export_project(self, name, mesh, suspension, compare, expected, size_settings):
+    def export_project(self, name, mesh, suspension, compare, expected, size_settings, regions):
         """Export a clean 3MF, insert the local infill setting and re-slice the project."""
         folder = self.house.build / name
         filename = name + "-P2S.3mf"
@@ -103,27 +105,40 @@ class Builder:
         final.parent.mkdir(exist_ok=True)
         bottom = base_modifier(size_settings, mesh.extents, base)
         balance = self.house.modifier if suspension is not None else None
-        if not (bottom or balance):
+        if name == self.house.sample:
+            regions = crop_regions(regions, mesh)
+        secondary = {a: plan for a, plan in regions.items() if str(a) != expected.get("infill_direction")}
+        if not (bottom or balance or secondary):
             shutil.copyfile(base, final)
         else:
             if compare:
                 print("Uniform infill comparison")
                 self.slice_project(base, folder / "uniform", mesh, suspension)
+            for angle, plan in secondary.items():
+                block, center = roof_volume(plan, mesh.extents[2], size_settings.get("base_infill_height_mm", 0))
+                target = folder / f"roof-{angle}.3mf"
+                add_part(base, target, block, center, f"Roof ribs {angle} deg", {"infill_direction": str(angle)})
+                base = target
             if balance:
                 target = folder / "balanced.3mf" if bottom else final
                 add_modifier(base, target, mesh.extents[0], **balance)
                 base = target
             if bottom:
                 add_modifier(base, final, mesh.extents[0], **bottom)
+            elif not balance:
+                shutil.copyfile(base, final)
             # Re-export into the scratch folder to see how Studio parsed the settings.
             review = folder / "roundtrip"
             self.bambu(review, "--export-3mf", filename, final)
             check_modifier(final, review / filename)
-        self.slice_project(final, folder / "sliced", mesh, suspension)
+        bbox = self.slice_project(final, folder / "sliced", mesh, suspension)
         gcode = folder / "sliced/plate_1.gcode"
         check_print_settings(final, gcode, expected)
         if bottom:
             check_base_transition(gcode, size_settings)
+        if regions:
+            origin = [bbox[k] for k in ("x", "y")] - mesh.bounds[0, :2]
+            check_ribs(gcode, origin, regions, size_settings.get("base_infill_height_mm", 0))
         shutil.copyfile(final, self.house.prints / filename)
 
     def render(self, draft=False):
@@ -147,10 +162,15 @@ class Builder:
             meshes = {name: self.export_mesh(name) for name in (house.name, house.sample) if name}
             if task in ("projects", "all"):
                 # A cropped sample shares the full house's print settings.
-                settings = house.print_settings(meshes[house.name][0].extents[0])
-                expected = self.presets(settings)
+                main = meshes[house.name][0]
+                settings = house.print_settings(main.extents[0])
+                regions = {}
+                if settings.get("sparse_infill_pattern", ALIGNED) == ALIGNED and "infill_direction" not in settings:
+                    regions = roof_regions(main)
+                direction = next(iter(regions), 90)
+                expected = self.presets(settings, direction)
                 for name, (mesh, suspension) in meshes.items():
-                    self.export_project(name, mesh, suspension, compare, expected, settings)
+                    self.export_project(name, mesh, suspension, compare, expected, settings, regions)
         if task in ("render", "all"):
             self.render()
         print("Done. Project folder", house.root)
