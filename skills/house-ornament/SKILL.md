@@ -34,7 +34,9 @@ Inspect supplied photos, screenshots and owner corrections first. When researchi
 
 - Center the roof in Satellite view and switch to 3D. To rotate, **press and hold the center of the compass**, drag left or right, then release. If the heading stays fixed, try dragging up or down from the same point. As a keyboard fallback, focus the map and use [Option–Left Arrow or Option–Right Arrow](https://support.apple.com/guide/maps/mps36380d1ed/mac).
 - Check that the heading changed and the expected walls came into view. Recenter the same roof as needed. Use the View Angle slider to adjust the tilt. Save the rear and both back corners with their compass headings and View Angle readings.
-- If a capture comes back blank or gray, keep the last verified image. Wait for the roof and wall textures to reappear before saving a new copy under a distinct name.
+- If the screenshot shows only gray or blank imagery behind the controls, preserve the camera position and the last verified image. Let the textures load and retry once. If the capture is still blank, try a screen-region capture before moving the camera.
+- Bring Maps to the front, or ask the user to do so if needed. Verify that the intended map area is unobstructed. With Screen Recording access, run `screencapture -x -R<x>,<y>,<width>,<height> "<house>/References/Apple-3D-Rear-Region.png"`. Substitute the current rectangle in screen points and a unique path for this view. Exclude the sidebar and unrelated windows. Reopen the PNG and check the building and framing. If you cannot verify the region or lack access, skip the command.
+- If the view is still missing, tell the user they can also take the screenshot themselves. Name the missing angle and link the actual photo folder. For example, “If you can see the rear wall in Maps, press **Shift–Command–4** and drag around the house and compass. Drop the screenshot into `References/` and I’ll use it.” Continue with other evidence while they decide.
 
 ### Save map and listing screenshots locally
 
